@@ -6,6 +6,7 @@ import { SITE_CONFIG } from '../config/site';
 import { HeroBackdropCanvas } from '../components/HeroBackdropCanvas';
 import { MagneticLink } from '../components/MagneticButton';
 import { LiveHudStage } from '../components/LiveHudStage';
+import { SilverMonogram3D } from '../components/SilverMonogram3D';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -26,16 +27,22 @@ export const Hero: React.FC = () => {
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
 
       tl.fromTo(
-        '[data-hero-char]',
-        { yPercent: 115, opacity: 0, rotateX: 28 },
-        {
-          yPercent: 0,
-          opacity: 1,
-          rotateX: 0,
-          duration: 0.72,
-          stagger: 0.042,
-        }
+        '[data-hero-monogram]',
+        { scale: 0.86, opacity: 0, y: 12 },
+        { scale: 1, opacity: 1, y: 0, duration: 0.65 }
       )
+        .fromTo(
+          '[data-hero-char]',
+          { yPercent: 115, opacity: 0, rotateX: 28 },
+          {
+            yPercent: 0,
+            opacity: 1,
+            rotateX: 0,
+            duration: 0.72,
+            stagger: 0.042,
+          },
+          '-=0.45'
+        )
         .fromTo(
           '[data-hero-tagline]',
           { y: 14, opacity: 0 },
@@ -111,7 +118,7 @@ export const Hero: React.FC = () => {
   return (
     <section
       ref={sectionRef}
-      className="relative pt-28 pb-20 sm:pt-36 sm:pb-28 bg-[#0C0C0C] overflow-hidden"
+      className="relative pt-24 pb-20 sm:pt-28 sm:pb-28 bg-[#0C0C0C] overflow-hidden"
     >
       {/* Flowing silver wave field, interactive particles & orbital light trails */}
       <HeroBackdropCanvas />
@@ -135,6 +142,11 @@ export const Hero: React.FC = () => {
             aria-hidden="true"
             className="absolute inset-0 pointer-events-none rounded-3xl opacity-0 transition-opacity duration-300"
           />
+
+          {/* Procedural 3D Silver V Monogram Centered in Front */}
+          <div data-hero-monogram className="mb-1 sm:mb-2 relative z-10">
+            <SilverMonogram3D variant="hero" />
+          </div>
 
           {/* Mandatory Unified Dominant Headline: VEERA AI */}
           <h1

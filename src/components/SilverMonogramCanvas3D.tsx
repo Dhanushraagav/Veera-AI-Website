@@ -22,7 +22,13 @@ import { useVisibilityPause } from '../hooks/useVisibilityPause';
  * - Smooth cursor-driven quaternion damping
  * - Full GPU disposal and offscreen/hidden tab pausing
  */
-const SilverMonogramCanvas3D: React.FC = () => {
+interface SilverMonogramCanvas3DProps {
+  className?: string;
+}
+
+const SilverMonogramCanvas3D: React.FC<SilverMonogramCanvas3DProps> = ({
+  className = 'w-[180px] h-[180px] sm:w-[210px] sm:h-[210px] mx-auto',
+}) => {
   const { ref: containerRef, isActive } = useVisibilityPause('140px');
   const hostRef = useRef<HTMLDivElement>(null);
   const pointerRef = useRef({ rx: 0, ry: 0 });
@@ -222,7 +228,7 @@ const SilverMonogramCanvas3D: React.FC = () => {
   }, []);
 
   return (
-    <div ref={containerRef} className="w-[180px] h-[180px] sm:w-[210px] sm:h-[210px] mx-auto">
+    <div ref={containerRef} className={className}>
       <div ref={hostRef} className="w-full h-full" />
     </div>
   );
