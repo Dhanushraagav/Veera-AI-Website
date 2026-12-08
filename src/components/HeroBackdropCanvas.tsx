@@ -1,24 +1,19 @@
 import React, { useEffect, useRef } from 'react';
 import { useVisibilityPause } from '../hooks/useVisibilityPause';
 
-interface Particle {
-  x: number;
-  y: number;
-  baseX: number;
-  baseY: number;
-  vx: number;
-  vy: number;
-  size: number;
-  depth: number;
-  phase: number;
+interface PulsePacket {
+  lane: number;
+  t: number;
+  speed: number;
+  dir: 1 | -1;
 }
 
 /**
- * Procedural Carbon & Silver canvas engine rendering:
- * - 3D-projected flowing silver wave ribbons
- * - Pointer-responsive depth particle field
- * - Subtle architectural orbital arcs & radial silver light
- * Pauses offscreen, in background tabs, and under prefers-reduced-motion.
+ * Veera AI Application-Specific Procedural Backdrop (Carbon & Silver):
+ * 1. Dual peripheral acoustic voiceprint bars (Microphone & WASAPI Loopback motifs)
+ * 2. Translucent DWM capture-exclusion architectural frame lines with parallax depth
+ * 3. Crisp horizontal audio envelope traces feeding smoothly into the HUD preview
+ * 4. Subtle signal packets traveling along clean flanking bus lines (keeping center text clear)
  */
 export const HeroBackdropCanvas: React.FC = () => {
   const { ref: containerRef, isActive, prefersReducedMotion } = useVisibilityPause('120px');
@@ -35,28 +30,19 @@ export const HeroBackdropCanvas: React.FC = () => {
 
     const isNarrow = window.innerWidth < 768;
     const lowCores = typeof navigator !== 'undefined' && (navigator.hardwareConcurrency || 8) <= 4;
-    const particleCount = isNarrow ? 26 : lowCores ? 42 : 68;
-    const waveSteps = isNarrow ? 34 : 56;
+    const barColumnsPerSide = isNarrow ? 10 : lowCores ? 16 : 22;
+    const waveSamples = isNarrow ? 48 : 88;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const packets: PulsePacket[] = [
+      { lane: 0, t: 0.15, speed: 0.19, dir: 1 },
+      { lane: 1, t: 0.62, speed: 0.15, dir: -1 },
+      { lane: 2, t: 0.35, speed: 0.22, dir: 1 },
+      { lane: 3, t: 0.78, speed: 0.17, dir: -1 },
+    ];
 
     let width = container.clientWidth || window.innerWidth;
     let height = container.clientHeight || window.innerHeight;
-
-    const particles: Particle[] = Array.from({ length: particleCount }, (_, idx) => {
-      const bx = ((idx * 137.5) % 100) / 100;
-      const by = ((idx * 53.7) % 100) / 100;
-      return {
-        x: bx * width,
-        y: by * height,
-        baseX: bx,
-        baseY: by,
-        vx: 0,
-        vy: 0,
-        size: 0.8 + (idx % 4) * 0.45,
-        depth: 0.35 + ((idx * 17) % 10) * 0.065,
-        phase: idx * 0.47,
-      };
-    });
 
     const resize = () => {
       width = container.clientWidth || window.innerWidth;
@@ -66,10 +52,6 @@ export const HeroBackdropCanvas: React.FC = () => {
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      for (const p of particles) {
-        p.x = p.baseX * width;
-        p.y = p.baseY * height;
-      }
     };
 
     resize();
@@ -91,118 +73,186 @@ export const HeroBackdropCanvas: React.FC = () => {
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     container.addEventListener('pointerleave', onPointerLeave, { passive: true });
 
-    const drawStaticOrFrame = (timeSec: number) => {
+    const drawFrame = (timeSec: number, dtSec: number) => {
       ctx.clearRect(0, 0, width, height);
 
       const px = pointerRef.current.x * width;
       const py = pointerRef.current.y * height;
-      const scrollParallax = Math.min(140, (window.scrollY || 0) * 0.14);
+      const parallaxX = (pointerRef.current.x - 0.5) * 26;
+      const parallaxY = (pointerRef.current.y - 0.5) * 18;
+      const scrollParallax = Math.min(120, (window.scrollY || 0) * 0.12);
 
-      // 1. Volumetric silver radial backdrop
-      const grad = ctx.createRadialGradient(
-        width * 0.5 + (pointerRef.current.x - 0.5) * 90,
-        height * 0.24 - scrollParallax * 0.4,
-        10,
+      // 1. Soft overhead volumetric silver wash centering attention on VEERA AI
+      const topGlow = ctx.createRadialGradient(
+        width * 0.5 + parallaxX * 1.1,
+        height * 0.18 - scrollParallax * 0.35,
+        12,
         width * 0.5,
-        height * 0.34,
-        Math.max(width, height) * 0.62
+        height * 0.28,
+        Math.max(width, height) * 0.58
       );
-      grad.addColorStop(0, 'rgba(229, 229, 229, 0.085)');
-      grad.addColorStop(0.45, 'rgba(163, 163, 163, 0.028)');
-      grad.addColorStop(1, 'rgba(12, 12, 12, 0)');
-      ctx.fillStyle = grad;
+      topGlow.addColorStop(0, 'rgba(229, 229, 229, 0.085)');
+      topGlow.addColorStop(0.5, 'rgba(163, 163, 163, 0.025)');
+      topGlow.addColorStop(1, 'rgba(12, 12, 12, 0)');
+      ctx.fillStyle = topGlow;
       ctx.fillRect(0, 0, width, height);
 
-      // 2. Subtle inclined silver orbital light trails
+      // 2. Monumental geometric "V" architectural blueprint hairlines framing the wordmark
       ctx.save();
-      ctx.translate(width * 0.5, height * 0.32 - scrollParallax * 0.25);
-      for (let ring = 0; ring < 2; ring++) {
-        ctx.save();
-        ctx.rotate((ring === 0 ? -0.14 : 0.11) + Math.sin(timeSec * 0.18 + ring) * 0.02);
-        const rx = Math.min(width * (0.38 + ring * 0.12), 540 + ring * 130);
-        const ry = rx * (0.24 + ring * 0.05);
-        ctx.beginPath();
-        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-        ctx.strokeStyle = ring === 0 ? 'rgba(229, 229, 229, 0.09)' : 'rgba(163, 163, 163, 0.05)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
+      const vCenterX = width * 0.5 + parallaxX * 0.35;
+      const vTopY = height * 0.06 - scrollParallax * 0.15;
+      const vApexY = height * 0.48 - scrollParallax * 0.25;
+      const halfSpan = Math.min(width * 0.42, 540);
 
-        // Moving orbital silver pulse point
-        const angle = timeSec * (ring === 0 ? 0.32 : -0.22) + ring * 2.1;
-        const ox = Math.cos(angle) * rx;
-        const oy = Math.sin(angle) * ry;
-        const dotGrad = ctx.createRadialGradient(ox, oy, 0, ox, oy, 18);
-        dotGrad.addColorStop(0, 'rgba(250, 250, 250, 0.42)');
-        dotGrad.addColorStop(1, 'rgba(250, 250, 250, 0)');
-        ctx.fillStyle = dotGrad;
-        ctx.beginPath();
-        ctx.arc(ox, oy, 18, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
+      ctx.beginPath();
+      ctx.moveTo(vCenterX - halfSpan, vTopY);
+      ctx.lineTo(vCenterX, vApexY);
+      ctx.lineTo(vCenterX + halfSpan, vTopY);
+      ctx.strokeStyle = 'rgba(229, 229, 229, 0.055)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(vCenterX - halfSpan * 0.62, vTopY + 18);
+      ctx.lineTo(vCenterX, vApexY - 58);
+      ctx.lineTo(vCenterX + halfSpan * 0.62, vTopY + 18);
+      ctx.strokeStyle = 'rgba(163, 163, 163, 0.04)';
+      ctx.stroke();
       ctx.restore();
 
-      // 3. Flowing 3D-projected silver wave ribbons
-      const ribbonCount = 5;
-      for (let r = 0; r < ribbonCount; r++) {
-        const yCenter = height * (0.34 + r * 0.055) - scrollParallax * (0.18 + r * 0.04);
+      // 3. DWM Exclusion & Region Crop Architectural Viewport Reticles (left & right corners)
+      const framePadX = Math.max(20, width * 0.055);
+      const framePadY = height * 0.11 - scrollParallax * 0.18;
+      const frameW = width - framePadX * 2;
+      const frameH = Math.min(height * 0.46, 520);
+      const tick = isNarrow ? 14 : 22;
+
+      ctx.strokeStyle = 'rgba(229, 229, 229, 0.13)';
+      ctx.lineWidth = 1;
+      const fx1 = framePadX - parallaxX * 0.22;
+      const fy1 = framePadY - parallaxY * 0.18;
+      const fx2 = fx1 + frameW;
+      const fy2 = fy1 + frameH;
+
+      // Four crisp capture-crop L-brackets framing the desktop stage
+      ctx.beginPath();
+      // Top-left
+      ctx.moveTo(fx1, fy1 + tick);
+      ctx.lineTo(fx1, fy1);
+      ctx.lineTo(fx1 + tick, fy1);
+      // Top-right
+      ctx.moveTo(fx2 - tick, fy1);
+      ctx.lineTo(fx2, fy1);
+      ctx.lineTo(fx2, fy1 + tick);
+      // Bottom-left
+      ctx.moveTo(fx1, fy2 - tick);
+      ctx.lineTo(fx1, fy2);
+      ctx.lineTo(fx1 + tick, fy2);
+      // Bottom-right
+      ctx.moveTo(fx2 - tick, fy2);
+      ctx.lineTo(fx2, fy2);
+      ctx.lineTo(fx2, fy2 - tick);
+      ctx.stroke();
+
+      // 4. Flanking Live Acoustic Spectrum Visualizer Bars (Mic + WASAPI motif, clear of center text)
+      const sideBandWidth = isNarrow ? width * 0.18 : Math.min(width * 0.21, 270);
+      const centerBarY = height * 0.31 - scrollParallax * 0.2;
+
+      for (const side of [-1, 1] as const) {
+        const startX = side === -1 ? Math.max(16, width * 0.03) : width - Math.max(16, width * 0.03);
+        const stepX = (sideBandWidth / barColumnsPerSide) * (side === -1 ? 1 : -1);
+
+        for (let i = 0; i < barColumnsPerSide; i++) {
+          const x = startX + i * stepX + parallaxX * 0.25 * side;
+          const distFade = 1 - i / barColumnsPerSide;
+          const baseEnv =
+            0.22 +
+            0.78 *
+              Math.abs(
+                Math.sin(timeSec * 1.45 + i * 0.48 + (side === 1 ? 1.4 : 0)) *
+                  Math.cos(timeSec * 0.72 - i * 0.27)
+              );
+
+          let pointerBoost = 0;
+          if (pointerRef.current.active && !prefersReducedMotion) {
+            const dx = Math.abs(x - px);
+            const dy = Math.abs(centerBarY - py);
+            if (dx < 160 && dy < 220) {
+              pointerBoost = (1 - dx / 160) * 0.45;
+            }
+          }
+
+          const barH = (12 + baseEnv * (isNarrow ? 34 : 62) * (0.45 + pointerBoost)) * (0.4 + distFade * 0.6);
+          const alpha = (0.045 + distFade * 0.11 + pointerBoost * 0.08).toFixed(3);
+
+          ctx.fillStyle = `rgba(229, 229, 229, ${alpha})`;
+          ctx.fillRect(Math.round(x), Math.round(centerBarY - barH * 0.5), 1.5, Math.round(barH));
+        }
+      }
+
+      // 5. Crisp flanking signal bus lines with discrete silver packets (zero overlap on headline/buttons)
+      const busLanesY = [height * 0.21, height * 0.42];
+      const leftBusEnd = Math.max(40, width * 0.19);
+      const rightBusStart = Math.min(width - 40, width * 0.81);
+
+      busLanesY.forEach((baseY, laneRow) => {
+        const y = baseY - scrollParallax * 0.16;
+        ctx.strokeStyle = 'rgba(229, 229, 229, 0.05)';
+        ctx.lineWidth = 1;
+
         ctx.beginPath();
-        for (let i = 0; i <= waveSteps; i++) {
-          const u = i / waveSteps;
+        ctx.moveTo(0, y);
+        ctx.lineTo(leftBusEnd, y);
+        ctx.moveTo(rightBusStart, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+
+        // Update & draw sharp 1.5px signal pulses along flank conduits only
+        for (const pkt of packets) {
+          if (pkt.lane !== laneRow * 2 && pkt.lane !== laneRow * 2 + 1) continue;
+          if (!prefersReducedMotion && isActive) {
+            pkt.t = (pkt.t + pkt.speed * dtSec * pkt.dir + 1) % 1;
+          }
+          const isLeft = pkt.lane % 2 === 0;
+          const x = isLeft
+            ? pkt.t * leftBusEnd
+            : rightBusStart + pkt.t * (width - rightBusStart);
+
+          ctx.fillStyle = 'rgba(250, 250, 250, 0.55)';
+          ctx.fillRect(x - 6, y - 0.75, 12, 1.5);
+        }
+      });
+
+      // 6. Dual acoustic envelope curves bridging Hero down into the VEERA HUD Preview
+      const traceCount = 3;
+      for (let t = 0; t < traceCount; t++) {
+        const yBase = height * (0.58 + t * 0.028) - scrollParallax * (0.14 + t * 0.03);
+        ctx.beginPath();
+        for (let i = 0; i <= waveSamples; i++) {
+          const u = i / waveSamples;
           const x = u * width;
-          const pointerPull =
+          const envelope = Math.sin(u * Math.PI);
+          const pointerMod =
             pointerRef.current.active
-              ? Math.exp(-Math.pow((x - px) / 220, 2)) * (pointerRef.current.y - 0.5) * 32
+              ? Math.exp(-Math.pow((x - px) / 210, 2)) * (pointerRef.current.y - 0.5) * 22
               : 0;
           const y =
-            yCenter +
-            Math.sin(u * 4.2 + timeSec * (0.55 + r * 0.07) + r * 0.9) * (14 + r * 3.5) +
-            Math.cos(u * 2.1 - timeSec * 0.35 + r) * 8 +
-            pointerPull;
+            yBase +
+            envelope *
+              (Math.sin(u * 9.5 + timeSec * (1.2 + t * 0.25) + t * 1.1) * (10 + t * 2.5) +
+                Math.cos(u * 4.5 - timeSec * 0.75) * 5) +
+            pointerMod;
           if (i === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
-        ctx.strokeStyle = `rgba(229, 229, 229, ${0.035 + (ribbonCount - r) * 0.011})`;
+        ctx.strokeStyle = `rgba(229, 229, 229, ${0.045 + (traceCount - t) * 0.015})`;
         ctx.lineWidth = 1;
         ctx.stroke();
-      }
-
-      // 4. Interactive depth particles
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-        const driftX = Math.sin(timeSec * 0.4 * p.depth + p.phase) * 14 * p.depth;
-        const driftY = Math.cos(timeSec * 0.35 * p.depth + p.phase * 1.3) * 10 * p.depth;
-        const targetX = p.baseX * width + driftX;
-        const targetY = p.baseY * height + driftY - scrollParallax * p.depth * 0.5;
-
-        if (pointerRef.current.active && !prefersReducedMotion) {
-          const dx = p.x - px;
-          const dy = p.y - py;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 150 && dist > 0.1) {
-            const force = ((150 - dist) / 150) * 1.4 * p.depth;
-            p.vx += (dx / dist) * force;
-            p.vy += (dy / dist) * force;
-          }
-        }
-
-        p.vx += (targetX - p.x) * 0.045;
-        p.vy += (targetY - p.y) * 0.045;
-        p.vx *= 0.86;
-        p.vy *= 0.86;
-        p.x += p.vx;
-        p.y += p.vy;
-
-        const alpha = 0.12 + p.depth * 0.28;
-        ctx.fillStyle = `rgba(229, 229, 229, ${alpha.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
       }
     };
 
     if (prefersReducedMotion || !isActive) {
-      drawStaticOrFrame(1.2);
+      drawFrame(1.1, 0);
       return () => {
         ro?.disconnect();
         window.removeEventListener('pointermove', onPointerMove);
@@ -211,13 +261,17 @@ export const HeroBackdropCanvas: React.FC = () => {
     }
 
     let rafId = 0;
-    const t0 = performance.now();
+    let prev = performance.now();
+    const t0 = prev;
     const loop = (now: number) => {
       if (document.hidden) {
+        prev = now;
         rafId = requestAnimationFrame(loop);
         return;
       }
-      drawStaticOrFrame((now - t0) / 1000);
+      const dtSec = Math.min(0.05, Math.max(0.001, (now - prev) / 1000));
+      prev = now;
+      drawFrame((now - t0) / 1000, dtSec);
       rafId = requestAnimationFrame(loop);
     };
     rafId = requestAnimationFrame(loop);
