@@ -58,8 +58,11 @@ export const BrandMark: React.FC<BrandMarkProps> = ({
 
       {showWordmark && (
         <div className="flex items-center gap-2.5 leading-none">
-          <span className={`font-semibold tracking-[0.18em] text-[#FAFAFA] ${textSize}`}>
-            VEERA
+          <span
+            className={`inline-flex items-center gap-1.5 font-semibold tracking-[0.18em] text-[#FAFAFA] ${textSize}`}
+          >
+            <span>VEERA</span>
+            <span className="text-[#E5E5E5]">AI</span>
           </span>
           {showBadge && version && (
             <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-[#1C1C1C] border border-[#333333] text-[10px] font-mono text-[#A3A3A3]">

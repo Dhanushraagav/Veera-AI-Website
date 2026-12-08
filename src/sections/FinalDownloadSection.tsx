@@ -1,24 +1,67 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, Download, Monitor } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
-import { BrandMark } from '../components/BrandMark';
+import { SilverMonogram3D } from '../components/SilverMonogram3D';
 import { MagneticLink } from '../components/MagneticButton';
 import { SpotlightCard } from '../components/SpotlightCard';
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface FinalDownloadSectionProps {
   onRouteChange: (route: 'home' | 'download') => void;
 }
 
 export const FinalDownloadSection: React.FC<FinalDownloadSectionProps> = ({ onRouteChange }) => {
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || !sectionRef.current) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '[data-closing-card]',
+        { y: 32, scale: 0.96, opacity: 0 },
+        {
+          y: 0,
+          scale: 1,
+          opacity: 1,
+          duration: 0.75,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 78%',
+            once: true,
+          },
+        }
+      );
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
+
   return (
     <section
+      ref={sectionRef}
       id="download"
-      className="py-24 sm:py-32 bg-[#0C0C0C] border-t border-[#1F1F1F] scroll-mt-20"
+      className="py-24 sm:py-32 bg-[#0C0C0C] border-t border-[#1F1F1F] scroll-mt-20 relative overflow-hidden"
     >
-      <div className="max-w-5xl mx-auto px-5 sm:px-8">
-        <SpotlightCard className="p-8 sm:p-12 bg-[#141414]">
-          <div className="flex flex-col items-center text-center space-y-6">
-            <BrandMark size="lg" showWordmark={false} />
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 h-[360px] pointer-events-none"
+        style={{
+          background:
+            'radial-gradient(ellipse at 50% 60%, rgba(229, 229, 229, 0.06), transparent 68%)',
+        }}
+      />
+
+      <div className="max-w-5xl mx-auto px-5 sm:px-8 relative z-10">
+        <SpotlightCard data-closing-card className="p-8 sm:p-12 bg-[#121212]">
+          <div className="flex flex-col items-center text-center space-y-5">
+            {/* Procedural Interactive 3D Silver V Monogram */}
+            <SilverMonogram3D />
 
             <div className="space-y-3 max-w-2xl">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1C1C1C] border border-[#333333] text-[11px] font-mono text-[#A3A3A3]">
@@ -27,11 +70,13 @@ export const FinalDownloadSection: React.FC<FinalDownloadSectionProps> = ({ onRo
               </div>
 
               <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[#FAFAFA] leading-tight">
-                Download Veera AI for Windows.
+                Download VEERA AI for Windows.
               </h2>
 
               <p className="text-sm sm:text-base text-[#A3A3A3] leading-relaxed">
-                Install the standalone 64-bit desktop setup (<code className="text-xs text-[#E5E5E5]">{SITE_CONFIG.INSTALLER_FILENAME}</code>), configure your personal API credentials in Settings, and keep the live copilot one shortcut away.
+                Install the standalone 64-bit desktop setup (
+                <code className="text-xs text-[#E5E5E5]">{SITE_CONFIG.INSTALLER_FILENAME}</code>
+                ), add your personal provider keys in Settings, and keep the live copilot one shortcut away.
               </p>
             </div>
 
@@ -40,6 +85,7 @@ export const FinalDownloadSection: React.FC<FinalDownloadSectionProps> = ({ onRo
                 href={SITE_CONFIG.DOWNLOAD_URL}
                 download={SITE_CONFIG.INSTALLER_FILENAME}
                 rel="noopener noreferrer"
+                data-cursor="download"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl silver-btn-primary text-sm cursor-pointer"
               >
                 <Download className="w-4 h-4 text-[#0C0C0C]" />

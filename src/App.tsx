@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { CustomCursor } from './components/CustomCursor';
+import { ScrollProgressBar } from './components/ScrollProgressBar';
 import { Hero } from './sections/Hero';
 import { Features } from './sections/Features';
 import { StealthMode } from './sections/StealthMode';
@@ -56,6 +57,7 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#0C0C0C] text-[#FAFAFA] selection:bg-[#E5E5E5]/20 selection:text-[#FAFAFA] flex flex-col font-sans">
+      <ScrollProgressBar />
       <CustomCursor />
 
       <Navbar activeRoute={activeRoute} onRouteChange={handleRouteChange} />

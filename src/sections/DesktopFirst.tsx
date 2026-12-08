@@ -1,9 +1,41 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Command, HardDrive, Monitor, ShieldCheck } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
 import { SpotlightCard } from '../components/SpotlightCard';
 
+gsap.registerPlugin(ScrollTrigger);
+
 export const DesktopFirst: React.FC = () => {
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || !sectionRef.current) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '[data-spec-card]',
+        { y: 20, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.55,
+          stagger: 0.09,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 80%',
+            once: true,
+          },
+        }
+      );
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
+
   const specs = [
     {
       icon: Monitor,
@@ -33,6 +65,7 @@ export const DesktopFirst: React.FC = () => {
 
   return (
     <section
+      ref={sectionRef}
       id="desktop"
       className="py-20 sm:py-24 bg-[#0C0C0C] border-t border-[#1F1F1F] scroll-mt-20"
     >
@@ -55,7 +88,7 @@ export const DesktopFirst: React.FC = () => {
           {specs.map((item) => {
             const Icon = item.icon;
             return (
-              <SpotlightCard key={item.title} className="p-5 bg-[#141414]">
+              <SpotlightCard key={item.title} data-spec-card className="p-5 bg-[#141414]">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="w-8 h-8 rounded-lg bg-[#1C1C1C] border border-[#333333] flex items-center justify-center text-[#E5E5E5]">

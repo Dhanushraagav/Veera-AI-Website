@@ -1,6 +1,10 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { CheckCircle2, EyeOff, FileKey, HardDrive, Key, ServerOff, Shield } from 'lucide-react';
 import { SpotlightCard } from '../components/SpotlightCard';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const PRIVACY_PILLARS = [
   {
@@ -30,13 +34,42 @@ const PRIVACY_PILLARS = [
 ];
 
 export const PrivacySection: React.FC = () => {
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || !sectionRef.current) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '[data-privacy-card]',
+        { y: 22, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.6,
+          stagger: 0.1,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 78%',
+            once: true,
+          },
+        }
+      );
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
+
   return (
     <section
+      ref={sectionRef}
       id="privacy"
       className="py-24 sm:py-32 bg-[#0C0C0C] border-t border-[#1F1F1F] scroll-mt-20"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 space-y-12">
-        <div className="max-w-2xl space-y-4">
+        <div data-privacy-card className="max-w-2xl space-y-4">
           <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#A3A3A3] block">
             Privacy &amp; Architecture
           </span>
@@ -50,8 +83,8 @@ export const PrivacySection: React.FC = () => {
           </p>
         </div>
 
-        {/* Direct Socket Path Visual */}
-        <SpotlightCard className="p-6 sm:p-7 bg-[#141414]">
+        {/* Direct Socket Path Visual with Animated Conduit Beam */}
+        <SpotlightCard data-privacy-card className="p-6 sm:p-7 bg-[#141414]">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-xs">
             <div className="flex items-center gap-3 p-4 rounded-xl bg-[#0C0C0C] border border-[#2E2E2E] w-full sm:w-auto">
               <div className="w-9 h-9 rounded-lg bg-[#1C1C1C] border border-[#333333] flex items-center justify-center text-[#E5E5E5]">
@@ -68,7 +101,9 @@ export const PrivacySection: React.FC = () => {
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#22C55E]" />
                 <span>Direct HTTPS / TLS Request</span>
               </div>
-              <div className="w-full h-[1px] bg-gradient-to-r from-[#333333] via-[#E5E5E5]/60 to-[#333333]" />
+              <div className="w-full h-[2px] bg-[#262626] relative overflow-hidden rounded-full">
+                <div className="perimeter-beam h-full w-1/3 bg-gradient-to-r from-transparent via-[#FAFAFA] to-transparent" />
+              </div>
               <span className="text-[10px] text-[#737373] uppercase tracking-wider">
                 Zero Proxy Intermediaries
               </span>
@@ -91,7 +126,7 @@ export const PrivacySection: React.FC = () => {
           {PRIVACY_PILLARS.map((item) => {
             const Icon = item.icon;
             return (
-              <SpotlightCard key={item.title} className="p-6 bg-[#141414]">
+              <SpotlightCard key={item.title} data-privacy-card className="p-6 bg-[#141414]">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="w-9 h-9 rounded-lg bg-[#1C1C1C] border border-[#333333] flex items-center justify-center text-[#E5E5E5]">

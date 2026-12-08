@@ -1,8 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Brain, Mic, Sliders } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
 import { SpotlightCard } from '../components/SpotlightCard';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const STEP_META = [
   {
@@ -38,19 +42,46 @@ const STEP_META = [
 ];
 
 export const HowItWorks: React.FC = () => {
+  const sectionRef = useRef<HTMLElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const prefersReducedMotion = useReducedMotion();
 
   const step = SITE_CONFIG.WORKFLOW_STEPS[activeIndex];
   const meta = STEP_META[activeIndex];
 
+  useEffect(() => {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || !sectionRef.current) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '[data-workflow-card]',
+        { y: 26, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.6,
+          stagger: 0.12,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 76%',
+            once: true,
+          },
+        }
+      );
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
+
   return (
     <section
+      ref={sectionRef}
       id="how-it-works"
       className="py-24 sm:py-32 bg-[#0C0C0C] border-t border-[#1F1F1F] scroll-mt-20"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 space-y-12">
-        {/* Intro */}
         <div className="max-w-2xl space-y-4">
           <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#A3A3A3] block">
             Workflow
@@ -63,70 +94,82 @@ export const HowItWorks: React.FC = () => {
           </p>
         </div>
 
-        {/* 3 Step Selector Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {SITE_CONFIG.WORKFLOW_STEPS.map((item, idx) => {
-            const Icon = STEP_META[idx].icon;
-            const isSelected = idx === activeIndex;
-            return (
-              <button
-                key={item.number}
-                type="button"
-                onClick={() => setActiveIndex(idx)}
-                className="text-left focus:outline-none cursor-pointer h-full flex"
-              >
-                <SpotlightCard
-                  className={`p-6 w-full transition-colors ${
-                    isSelected
-                      ? 'border-[#E5E5E5]/60 bg-[#1C1C1C]'
-                      : 'bg-[#141414] hover:bg-[#191919]'
-                  }`}
+        {/* Continuous horizontal silver connector behind cards */}
+        <div className="relative">
+          <div
+            aria-hidden="true"
+            className="hidden md:block absolute top-10 left-12 right-12 h-[1px] bg-[#262626]"
+          >
+            <div
+              className="h-full bg-gradient-to-r from-[#737373] via-[#E5E5E5] to-[#FAFAFA] transition-all duration-500"
+              style={{ width: `${((activeIndex + 1) / SITE_CONFIG.WORKFLOW_STEPS.length) * 100}%` }}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 relative z-10">
+            {SITE_CONFIG.WORKFLOW_STEPS.map((item, idx) => {
+              const Icon = STEP_META[idx].icon;
+              const isSelected = idx === activeIndex;
+              return (
+                <button
+                  key={item.number}
+                  type="button"
+                  data-workflow-card
+                  onClick={() => setActiveIndex(idx)}
+                  className="text-left focus:outline-none cursor-pointer h-full flex"
                 >
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <span
-                        className={`text-2xl font-mono font-semibold ${
-                          isSelected ? 'text-[#FAFAFA]' : 'text-[#525252]'
-                        }`}
-                      >
-                        {item.number}
-                      </span>
-                      <div
-                        className={`w-9 h-9 rounded-xl border flex items-center justify-center ${
-                          isSelected
-                            ? 'bg-[#E5E5E5] border-[#FAFAFA] text-[#0C0C0C]'
-                            : 'bg-[#121212] border-[#2E2E2E] text-[#A3A3A3]'
-                        }`}
-                      >
-                        <Icon className="w-4 h-4" />
+                  <SpotlightCard
+                    className={`p-6 w-full transition-colors ${
+                      isSelected
+                        ? 'border-[#E5E5E5]/60 bg-[#1C1C1C]'
+                        : 'bg-[#141414] hover:bg-[#191919]'
+                    }`}
+                  >
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <span
+                          className={`text-2xl font-mono font-semibold ${
+                            isSelected ? 'text-[#FAFAFA]' : 'text-[#525252]'
+                          }`}
+                        >
+                          {item.number}
+                        </span>
+                        <div
+                          className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-colors ${
+                            isSelected
+                              ? 'bg-[#E5E5E5] border-[#FAFAFA] text-[#0C0C0C]'
+                              : 'bg-[#121212] border-[#2E2E2E] text-[#A3A3A3]'
+                          }`}
+                        >
+                          <Icon className="w-4 h-4" />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <h3 className="text-base font-semibold text-[#FAFAFA]">{item.title}</h3>
+                        <p className="text-xs sm:text-sm text-[#A3A3A3] leading-relaxed">
+                          {item.summary}
+                        </p>
                       </div>
                     </div>
 
-                    <div className="space-y-1.5">
-                      <h3 className="text-base font-semibold text-[#FAFAFA]">{item.title}</h3>
-                      <p className="text-xs sm:text-sm text-[#A3A3A3] leading-relaxed">
-                        {item.summary}
-                      </p>
+                    <div className="pt-4 mt-5 border-t border-[#262626] flex items-center justify-between text-[11px] font-mono">
+                      <span className={isSelected ? 'text-[#FAFAFA]' : 'text-[#737373]'}>
+                        {STEP_META[idx].caption}
+                      </span>
+                      <ArrowRight
+                        className={`w-3.5 h-3.5 transition-transform ${
+                          isSelected ? 'text-[#FAFAFA] translate-x-0.5' : 'text-[#525252]'
+                        }`}
+                      />
                     </div>
-                  </div>
-
-                  <div className="pt-4 mt-5 border-t border-[#262626] flex items-center justify-between text-[11px] font-mono">
-                    <span className={isSelected ? 'text-[#FAFAFA]' : 'text-[#737373]'}>
-                      {STEP_META[idx].caption}
-                    </span>
-                    <ArrowRight
-                      className={`w-3.5 h-3.5 transition-transform ${
-                        isSelected ? 'text-[#FAFAFA] translate-x-0.5' : 'text-[#525252]'
-                      }`}
-                    />
-                  </div>
-                </SpotlightCard>
-              </button>
-            );
-          })}
+                  </SpotlightCard>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Active Step Detail Surface */}
         <AnimatePresence mode="wait">
           <motion.div
             key={step.number}

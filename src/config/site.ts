@@ -20,9 +20,9 @@ export interface FaqEntry {
 }
 
 export const SITE_CONFIG = {
-  SITE_NAME: 'VEERA',
+  SITE_NAME: 'VEERA AI',
   FULL_NAME: 'Veera AI',
-  HERO_HEADLINE: 'VEERA',
+  HERO_HEADLINE: 'VEERA AI',
   HERO_TAGLINE: 'your crush could never',
   SMALL_LABEL: 'NATIVE WINDOWS INTERVIEW ASSISTANT',
   SUPPORTING_TEXT:
