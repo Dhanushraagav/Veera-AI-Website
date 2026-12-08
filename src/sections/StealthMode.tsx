@@ -1,325 +1,191 @@
-import React, { useState } from "react";
-import { motion } from "framer-motion";
-import {
-  Eye,
-  EyeOff,
-  Shield,
-  Monitor,
-  Video,
-  Lock,
-  Zap,
-  CheckCircle2,
-  Sliders,
-  Layers,
-} from "lucide-react";
+import React, { useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { CheckCircle2, Eye, EyeOff, Layers, Monitor, Shield, Video } from 'lucide-react';
+import { SpotlightCard } from '../components/SpotlightCard';
 
 export const StealthMode: React.FC = () => {
-  const [activeView, setActiveView] = useState<"split" | "user" | "interviewer">("split");
-  const [screenShareActive, setScreenShareActive] = useState<boolean>(true);
+  const [activeView, setActiveView] = useState<'split' | 'user' | 'interviewer'>('split');
+  const [hudVisibleToYou, setHudVisibleToYou] = useState(true);
+  const prefersReducedMotion = useReducedMotion();
 
   return (
     <section
       id="stealth-mode"
-      className="py-24 sm:py-32 relative overflow-hidden border-t border-[#1a241f] bg-[#060907]"
+      className="py-24 sm:py-32 bg-[#0C0C0C] border-t border-[#1F1F1F] scroll-mt-20"
     >
-      {/* Zero-Lag Hardware-Accelerated Ambient Glow */}
-      <div className="absolute inset-0 section-radial-glow pointer-events-none -z-10" />
-
-      <div className="max-w-[1600px] 2xl:max-w-[1720px] w-full mx-auto px-6 sm:px-10 lg:px-14 xl:px-20">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 space-y-12">
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-14 space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#00F5D4]/10 border border-[#00F5D4]/30 text-xs font-mono text-[#00F5D4]">
-            <Shield className="w-3.5 h-3.5 text-[#00F5D4]" />
-            <span className="tracking-wider uppercase font-semibold">PROJECT PHANTOM &bull; DWM HARDWARE CLOAK</span>
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="max-w-2xl space-y-4">
+            <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#A3A3A3] block">
+              Display Exclusion
+            </span>
+            <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[#FAFAFA] leading-[1.1]">
+              Visible to you.
+              <br />
+              Omitted on screen share.
+            </h2>
+            <p className="text-sm sm:text-base text-[#A3A3A3] leading-relaxed">
+              Built on native Windows Desktop Window Manager capture exclusion (<code className="text-xs px-1.5 py-0.5 rounded bg-[#141414] border border-[#333333] text-[#E5E5E5]">WDA_EXCLUDEFROMCAPTURE</code>). Zoom, Microsoft Teams, and Google Meet capture only your workspace underneath.
+            </p>
           </div>
 
-          <h2 className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-tight">
-            Invisible on Screen Share. <br />
-            <span className="brand-gradient-text">Crystal clear to you.</span>
-          </h2>
-
-          <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl mx-auto font-normal">
-            Powered directly by native Windows Desktop Window Manager (DWM) hardware exclusion (<code className="text-[#00F5D4] text-xs px-2 py-0.5 rounded bg-black/60 border border-white/10 font-mono">WDA_EXCLUDEFROMCAPTURE</code>). When sharing your full desktop on Zoom, Microsoft Teams, or Google Meet, Veera is completely omitted from the video frame at the OS kernel level.
-          </p>
-        </div>
-
-        {/* Interactive Comparison Controls Bar */}
-        <div className="max-w-5xl mx-auto mb-8 p-2 rounded-2xl bg-[#0e1410] border border-white/10 flex flex-wrap items-center justify-between gap-3 shadow-xl">
-          {/* View Selector Buttons */}
-          <div className="flex items-center gap-1.5 overflow-x-auto">
+          {/* Interactive Hotkey Test Control */}
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
             <button
-              onClick={() => setActiveView("split")}
-              className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-mono transition-all flex items-center gap-2 cursor-pointer ${
-                activeView === "split"
-                  ? "bg-[#142018] text-[#00F5D4] border border-[#00F5D4]/40 font-semibold"
-                  : "text-slate-400 hover:text-white hover:bg-white/5"
-              }`}
+              type="button"
+              onClick={() => setHudVisibleToYou((v) => !v)}
+              className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#141414] border border-[#333333] hover:border-[#4A4A4A] text-xs font-mono text-[#FAFAFA] transition-colors cursor-pointer"
             >
-              <Layers className="w-3.5 h-3.5" />
-              <span>Side-by-Side</span>
-            </button>
-
-            <button
-              onClick={() => setActiveView("user")}
-              className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-mono transition-all flex items-center gap-2 cursor-pointer ${
-                activeView === "user"
-                  ? "bg-[#142018] text-[#D4AF72] border border-[#D4AF72]/40 font-semibold"
-                  : "text-slate-400 hover:text-white hover:bg-white/5"
-              }`}
-            >
-              <Eye className="w-3.5 h-3.5" />
-              <span>Your Display (Visible)</span>
-            </button>
-
-            <button
-              onClick={() => setActiveView("interviewer")}
-              className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-mono transition-all flex items-center gap-2 cursor-pointer ${
-                activeView === "interviewer"
-                  ? "bg-[#142018] text-[#00F5D4] border border-[#00F5D4]/40 font-semibold"
-                  : "text-slate-400 hover:text-white hover:bg-white/5"
-              }`}
-            >
-              <EyeOff className="w-3.5 h-3.5" />
-              <span>Interviewer Screen Share (Cloaked)</span>
-            </button>
-          </div>
-
-          {/* Screen Share Simulation Toggle */}
-          <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-black/50 border border-white/10 text-xs font-mono">
-            <span className="text-slate-400 text-[11px] hidden sm:inline">Screen Share:</span>
-            <button
-              onClick={() => setScreenShareActive(!screenShareActive)}
-              className={`px-2.5 py-1 rounded-lg font-bold text-[10px] transition-all flex items-center gap-1.5 cursor-pointer ${
-                screenShareActive
-                  ? "bg-rose-500/20 text-rose-300 border border-rose-500/40"
-                  : "bg-white/10 text-slate-400 border border-white/10"
-              }`}
-            >
-              <span className={`w-1.5 h-1.5 rounded-full ${screenShareActive ? "bg-rose-400 animate-pulse" : "bg-slate-500"}`} />
-              <span>{screenShareActive ? "LIVE (ZOOM / TEAMS)" : "OFFLINE"}</span>
+              <span className="px-1.5 py-0.5 rounded bg-[#0C0C0C] border border-[#333333] text-[#E5E5E5]">
+                Ctrl + D
+              </span>
+              <span>{hudVisibleToYou ? 'Hide Overlay' : 'Reveal Overlay'}</span>
             </button>
           </div>
         </div>
 
-        {/* The Interactive Dual Stage Comparison Canvas */}
-        <div className="w-full max-w-[1500px] 2xl:max-w-[1650px] mx-auto">
-          <div className={`grid gap-6 ${activeView === "split" ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1"}`}>
-            {/* 1. LEFT SCREEN: User Physical Monitor (What You See) */}
-            {(activeView === "split" || activeView === "user") && (
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3 }}
-                className="cyber-card rounded-2xl overflow-hidden shadow-2xl flex flex-col relative group"
-              >
-                {/* Corner reticles */}
-                <div className="cyber-reticle cyber-reticle-gold-tl" />
-                <div className="cyber-reticle cyber-reticle-gold-tr" />
-                <div className="cyber-reticle cyber-reticle-gold-bl" />
-                <div className="cyber-reticle cyber-reticle-gold-br" />
+        {/* View Filter Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 p-2 rounded-2xl bg-[#141414] border border-[#2A2A2A]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
+              { id: 'split', label: 'Side-by-Side', icon: Layers },
+              { id: 'user', label: 'Your Display', icon: Eye },
+              { id: 'interviewer', label: 'Shared Feed', icon: EyeOff },
+            ].map((item) => {
+              const Icon = item.icon;
+              const selected = activeView === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveView(item.id as 'split' | 'user' | 'interviewer')}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-mono flex items-center gap-2 transition-colors cursor-pointer ${
+                    selected
+                      ? 'bg-[#E5E5E5] text-[#0C0C0C] font-semibold'
+                      : 'text-[#A3A3A3] hover:text-[#FAFAFA] hover:bg-[#1C1C1C]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
 
-                {/* Screen Header Badge */}
-                <div className="px-4 py-3 bg-[#0d1410] border-b border-white/10 flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-xs font-mono text-[#D4AF72]">
-                    <Monitor className="w-4 h-4 text-[#D4AF72]" />
-                    <span className="font-bold uppercase tracking-wider">YOUR SCREEN (PILOT RETINA VIEW)</span>
-                  </div>
+          <div className="px-3 py-1.5 rounded-lg bg-[#0C0C0C] border border-[#262626] flex items-center gap-2 text-[11px] font-mono text-[#A3A3A3]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" />
+            <span>DWM compositor exclusion active</span>
+          </div>
+        </div>
 
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#D4AF72]/15 border border-[#D4AF72]/40 text-[10px] font-mono text-[#D4AF72] font-bold">
-                    100% VISIBLE TO YOU
+        {/* Comparison Split */}
+        <div
+          className={`grid gap-5 ${
+            activeView === 'split' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'
+          }`}
+        >
+          {/* Left: Physical Display */}
+          {(activeView === 'split' || activeView === 'user') && (
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25 }}
+            >
+              <SpotlightCard className="overflow-hidden">
+                <div className="px-4 py-3 bg-[#141414] border-b border-[#2A2A2A] flex items-center justify-between gap-2 text-xs font-mono">
+                  <span className="flex items-center gap-2 text-[#FAFAFA]">
+                    <Monitor className="w-3.5 h-3.5 text-[#E5E5E5]" />
+                    <span>Your Physical Display</span>
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-[#1C1C1C] border border-[#333333] text-[10px] text-[#E5E5E5]">
+                    {hudVisibleToYou ? 'HUD Visible' : 'HUD Cloaked'}
                   </span>
                 </div>
 
-                {/* Simulated Desktop Workspace with Code Editor Background */}
-                <div className="relative min-h-[380px] p-4 bg-[#080d0a] flex flex-col justify-between overflow-hidden">
-                  {/* Faux Code Editor Background */}
-                  <div className="space-y-2 opacity-60 font-mono text-[11px] text-slate-300 select-none">
-                    <div className="text-slate-500">// LeetCode 146: LRU Cache Implementation</div>
-                    <div><span className="text-amber-400">class</span> <span className="text-emerald-400">LRUCache</span> &#123;</div>
-                    <div className="pl-4 text-slate-400">private capacity: number;</div>
-                    <div className="pl-4 text-slate-400">private cache: Map&lt;number, Node&gt;;</div>
-                    <div className="pl-4"><span className="text-sky-400">constructor</span>(capacity: number) &#123;</div>
-                    <div className="pl-8 text-slate-300">this.capacity = capacity;</div>
-                    <div className="pl-8 text-slate-300">this.cache = new Map();</div>
-                    <div className="pl-4">&#125;</div>
-                    <div className="pl-4"><span className="text-sky-400">get</span>(key: number): number &#123;</div>
-                    <div className="pl-8 text-slate-300">if (!this.cache.has(key)) return -1;</div>
-                    <div className="pl-4">&#125;</div>
-                    <div>&#125;</div>
+                <div className="p-5 bg-[#0E0E0E] min-h-[300px] flex flex-col justify-between gap-4">
+                  <div className="font-mono text-[11px] text-[#737373] space-y-1.5 select-none">
+                    <div>// workspace / lru_cache.ts</div>
+                    <div className="text-[#A3A3A3]">class LRUCache &#123;</div>
+                    <div className="pl-4">private readonly capacity: number;</div>
+                    <div className="pl-4">private cache = new Map&lt;number, Node&gt;();</div>
+                    <div className="text-[#A3A3A3]">&#125;</div>
                   </div>
 
-                  {/* Overlaid Veera HUD Window - Fully visible and highlighted */}
-                  <div className="mt-4 p-4 rounded-xl bg-[#0f1713]/95 backdrop-blur-xl border border-[#00F5D4]/40 shadow-2xl space-y-3 relative z-10">
-                    <div className="flex items-center justify-between text-[11px] font-mono border-b border-white/10 pb-2">
-                      <div className="flex items-center gap-2 text-white">
-                        <span className="w-2 h-2 rounded-full bg-[#00F5D4] animate-pulse" />
-                        <span className="font-bold">VEERA HUD (Ctrl + D)</span>
+                  {hudVisibleToYou ? (
+                    <div className="p-4 rounded-xl bg-[#181818] border border-[#404040] space-y-2 shadow-xl">
+                      <div className="flex items-center justify-between text-[10.5px] font-mono border-b border-[#2A2A2A] pb-2">
+                        <span className="flex items-center gap-1.5 text-[#FAFAFA]">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" />
+                          Veera Overlay
+                        </span>
+                        <span className="text-[#A3A3A3]">O(1) Time • O(C) Space</span>
                       </div>
-                      <span className="text-[10px] text-[#00F5D4] font-semibold">LIVE REASONING</span>
-                    </div>
-
-                    <div className="space-y-1">
-                      <div className="text-[10px] font-mono uppercase text-[#D4AF72] font-semibold">
-                        Suggested Solution:
-                      </div>
-                      <p className="text-xs text-white font-medium leading-relaxed">
-                        Combine a Hash Map with a Doubly Linked List for true O(1) recency lookups and evictions.
+                      <p className="text-xs text-[#E5E5E5] leading-relaxed">
+                        Pair a hash map for constant-time key lookup with a doubly linked list to evict the least recently used entry in O(1).
                       </p>
                     </div>
-
-                    <div className="p-2 rounded bg-black/60 border border-white/10 font-mono text-[10px] text-emerald-300">
-                      <code>time_complexity: O(1) | space_complexity: O(capacity)</code>
+                  ) : (
+                    <div className="p-4 rounded-xl border border-dashed border-[#333333] text-center text-xs font-mono text-[#737373]">
+                      Overlay minimized via Ctrl + D (press again to reveal)
                     </div>
+                  )}
 
-                    <div className="flex items-center justify-between text-[10px] font-mono text-slate-300 pt-1">
-                      <span>Latency: <strong className="text-[#00F5D4]">240ms</strong></span>
-                      <span className="text-[#D4AF72]">Opacity: 85%</span>
-                    </div>
-                  </div>
-
-                  {/* Bottom Indicator */}
-                  <div className="pt-3 text-[11px] font-mono text-slate-300 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#00F5D4]" />
-                    <span>You read the solution in real-time without eye deflection.</span>
+                  <div className="flex items-center gap-2 text-[11px] font-mono text-[#A3A3A3]">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#22C55E] shrink-0" />
+                    <span>Positioned discreetly over your own monitor</span>
                   </div>
                 </div>
-              </motion.div>
-            )}
+              </SpotlightCard>
+            </motion.div>
+          )}
 
-            {/* 2. RIGHT SCREEN: Interviewer Screen Share Feed */}
-            {(activeView === "split" || activeView === "interviewer") && (
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, delay: 0.05 }}
-                className="cyber-card rounded-2xl overflow-hidden shadow-2xl flex flex-col relative group"
-              >
-                {/* Corner reticles */}
-                <div className="cyber-reticle cyber-reticle-tl" />
-                <div className="cyber-reticle cyber-reticle-tr" />
-                <div className="cyber-reticle cyber-reticle-bl" />
-                <div className="cyber-reticle cyber-reticle-br" />
-
-                {/* Screen Header Badge */}
-                <div className="px-4 py-3 bg-[#0d1410] border-b border-rose-500/20 flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-xs font-mono text-rose-400">
-                    <Video className="w-4 h-4 text-rose-400" />
-                    <span className="font-bold uppercase tracking-wider">INTERVIEWER VIEW (ZOOM / TEAMS)</span>
-                  </div>
-
-                  <span className="px-2.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-[10px] font-mono text-rose-300 font-bold flex items-center gap-1">
+          {/* Right: Remote Screen Share Feed */}
+          {(activeView === 'split' || activeView === 'interviewer') && (
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, delay: 0.05 }}
+            >
+              <SpotlightCard className="overflow-hidden">
+                <div className="px-4 py-3 bg-[#141414] border-b border-[#2A2A2A] flex items-center justify-between gap-2 text-xs font-mono">
+                  <span className="flex items-center gap-2 text-[#FAFAFA]">
+                    <Video className="w-3.5 h-3.5 text-[#E5E5E5]" />
+                    <span>Zoom / Teams / Meet Screen Share</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#1C1C1C] border border-[#333333] text-[10px] text-[#E5E5E5]">
                     <EyeOff className="w-3 h-3" />
-                    DWM CLOAK: 100% INVISIBLE
+                    <span>HUD Excluded</span>
                   </span>
                 </div>
 
-                {/* Simulated Meeting Viewport */}
-                <div className="relative min-h-[380px] p-4 bg-[#080d0a] flex flex-col justify-between overflow-hidden">
-                  {/* Meeting Status Bar */}
-                  <div className="mb-2 px-3 py-1.5 rounded-lg bg-black/60 border border-white/10 flex items-center justify-between text-[10px] font-mono text-slate-300">
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-                      <span className="text-white font-semibold">Screen Share Feed: Display 1</span>
-                    </div>
-                    <span className="text-slate-400">1080p 60fps</span>
+                <div className="p-5 bg-[#0E0E0E] min-h-[300px] flex flex-col justify-between gap-4">
+                  <div className="font-mono text-[11px] text-[#737373] space-y-1.5 select-none">
+                    <div>// workspace / lru_cache.ts</div>
+                    <div className="text-[#FAFAFA]">class LRUCache &#123;</div>
+                    <div className="pl-4 text-[#A3A3A3]">private readonly capacity: number;</div>
+                    <div className="pl-4 text-[#A3A3A3]">private cache = new Map&lt;number, Node&gt;();</div>
+                    <div className="text-[#FAFAFA]">&#125;</div>
                   </div>
 
-                  {/* Clean Code Editor Background - NO HUD ARTIFACTS */}
-                  <div className="space-y-2 opacity-90 font-mono text-[11px] text-slate-200 select-none">
-                    <div className="text-slate-500">// LeetCode 146: LRU Cache Implementation</div>
-                    <div><span className="text-amber-400">class</span> <span className="text-emerald-400">LRUCache</span> &#123;</div>
-                    <div className="pl-4 text-slate-400">private capacity: number;</div>
-                    <div className="pl-4 text-slate-400">private cache: Map&lt;number, Node&gt;;</div>
-                    <div className="pl-4"><span className="text-sky-400">constructor</span>(capacity: number) &#123;</div>
-                    <div className="pl-8 text-slate-200">this.capacity = capacity;</div>
-                    <div className="pl-8 text-slate-200">this.cache = new Map();</div>
-                    <div className="pl-4">&#125;</div>
-                    <div className="pl-4"><span className="text-sky-400">get</span>(key: number): number &#123;</div>
-                    <div className="pl-8 text-slate-200">if (!this.cache.has(key)) return -1;</div>
-                    <div className="pl-4">&#125;</div>
-                    <div>&#125;</div>
-                  </div>
-
-                  {/* Where the HUD was: Clean translucent pass-through box */}
-                  <div className="mt-4 p-4 rounded-xl border border-dashed border-emerald-500/40 bg-emerald-500/[0.04] space-y-2 relative">
-                    <div className="flex items-center justify-between text-[11px] font-mono text-[#00F5D4]">
-                      <span className="flex items-center gap-1.5 font-bold uppercase">
-                        <Shield className="w-3.5 h-3.5 text-[#00F5D4]" />
-                        DWM Exclusion Active (Zero Window Artifacts)
-                      </span>
-                      <span className="text-[10px] text-slate-400">Kernel Bypass</span>
+                  <div className="p-4 rounded-xl border border-dashed border-[#2E2E2E] bg-[#121212] space-y-1.5">
+                    <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#E5E5E5]">
+                      <Shield className="w-3.5 h-3.5 text-[#22C55E]" />
+                      <span>Compositor Capture Exclusion Active</span>
                     </div>
-
-                    <p className="text-xs text-slate-200 leading-relaxed font-sans">
-                      The video capture buffer skips Veera’s window handle entirely. The interviewer sees only your clean code editor and normal cursor movements. No black boxes, no hole-punching, no stuttering.
+                    <p className="text-xs text-[#A3A3A3] leading-relaxed">
+                      Windows Desktop Window Manager excludes Veera prior to frame encoding — zero blackout boxes or flicker in shared video streams.
                     </p>
                   </div>
 
-                  {/* Bottom Indicator */}
-                  <div className="pt-3 text-[11px] font-mono text-[#00F5D4] flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#00F5D4]" />
-                    <span>Verified on Zoom, Google Meet, Microsoft Teams, Discord, and OBS.</span>
+                  <div className="flex items-center gap-2 text-[11px] font-mono text-[#A3A3A3]">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#22C55E] shrink-0" />
+                    <span>Clean code editor only for remote viewers</span>
                   </div>
                 </div>
-              </motion.div>
-            )}
-          </div>
-        </div>
-
-        {/* 4 Technical Pillars of Stealth Architecture */}
-        <div className="mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full max-w-[1400px] 2xl:max-w-[1550px] mx-auto">
-          <div className="cyber-card p-5 rounded-2xl space-y-3 relative group">
-            <div className="cyber-reticle cyber-reticle-tl" />
-            <div className="cyber-reticle cyber-reticle-br" />
-            <div className="w-9 h-9 rounded-xl bg-[#00F5D4]/10 border border-[#00F5D4]/30 flex items-center justify-center text-[#00F5D4]">
-              <Shield className="w-4 h-4" />
-            </div>
-            <h3 className="text-sm font-bold text-white">DWM Kernel Exclusion</h3>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Configured with native Windows <code className="text-[#00F5D4]">WDA_EXCLUDEFROMCAPTURE</code> display affinity. Capture APIs cannot record what the graphics engine excludes.
-            </p>
-          </div>
-
-          <div className="cyber-card p-5 rounded-2xl space-y-3 relative group">
-            <div className="cyber-reticle cyber-reticle-gold-tl" />
-            <div className="cyber-reticle cyber-reticle-gold-br" />
-            <div className="w-9 h-9 rounded-xl bg-[#D4AF72]/10 border border-[#D4AF72]/30 flex items-center justify-center text-[#D4AF72]">
-              <Sliders className="w-4 h-4" />
-            </div>
-            <h3 className="text-sm font-bold text-white">No Black Box Glitches</h3>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Web overlays leave dark rectangular voids on recordings. Veera AI desktop passes through genuine underlying pixels with zero rendering corruption.
-            </p>
-          </div>
-
-          <div className="cyber-card p-5 rounded-2xl space-y-3 relative group">
-            <div className="cyber-reticle cyber-reticle-tl" />
-            <div className="cyber-reticle cyber-reticle-br" />
-            <div className="w-9 h-9 rounded-xl bg-[#00F5D4]/10 border border-[#00F5D4]/30 flex items-center justify-center text-[#00F5D4]">
-              <Zap className="w-4 h-4 text-[#00F5D4]" />
-            </div>
-            <h3 className="text-sm font-bold text-white">Anti-Cursor Flickering</h3>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Maintains standard Windows cursor shapes across the entire screen so your pointer never flips into window-resize arrows during screen broadcast.
-            </p>
-          </div>
-
-          <div className="cyber-card p-5 rounded-2xl space-y-3 relative group">
-            <div className="cyber-reticle cyber-reticle-gold-tl" />
-            <div className="cyber-reticle cyber-reticle-gold-br" />
-            <div className="w-9 h-9 rounded-xl bg-[#D4AF72]/10 border border-[#D4AF72]/30 flex items-center justify-center text-[#D4AF72]">
-              <Lock className="w-4 h-4" />
-            </div>
-            <h3 className="text-sm font-bold text-white">Instant Panic Key (Ctrl+D)</h3>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Instantly toggle the entire HUD on or off in under 16ms (a single screen refresh) without halting real-time audio capture or question processing.
-            </p>
-          </div>
-        </div>
-
-        {/* Responsible Usage / Platform Notice */}
-        <div className="mt-8 p-4 rounded-xl bg-[#0e1410] border border-white/10 max-w-3xl mx-auto text-center text-xs text-slate-300 font-mono leading-relaxed">
-          <span className="text-[#D4AF72] font-semibold">Integrity Notice:</span> Veera AI is engineered as an assistive practice companion and accessibility aid for technical interviews. Always ensure adherence to your institution's and interview organization's honor codes.
+              </SpotlightCard>
+            </motion.div>
+          )}
         </div>
       </div>
     </section>

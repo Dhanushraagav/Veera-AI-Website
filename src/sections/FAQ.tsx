@@ -1,137 +1,119 @@
-import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Minus, HelpCircle } from "lucide-react";
-import { SITE_CONFIG } from "../config/site";
-import { FunnyDetectiveBot } from "../components/FunnyDetectiveBot";
+import React, { useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { Minus, Plus } from 'lucide-react';
+import { SITE_CONFIG } from '../config/site';
+import { SpotlightCard } from '../components/SpotlightCard';
 
 const CATEGORIES = [
-  "All",
-  "Stealth & Screen Share",
-  "Keys & Providers",
-  "Audio & Languages",
-  "Privacy & Security",
+  'All',
+  'Stealth & Screen Share',
+  'Keys & Providers',
+  'Audio & Transcription',
+  'General',
+  'Privacy & Security',
 ];
 
 export const FAQ: React.FC = () => {
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [openIndex, setOpenIndex] = useState<number | null>(0);
-  const [selectedCategory, setSelectedCategory] = useState<string>("All");
+  const prefersReducedMotion = useReducedMotion();
 
-  const toggleIndex = (index: number) => {
-    setOpenIndex(openIndex === index ? null : index);
-  };
-
-  const filteredFaqs = SITE_CONFIG.FAQS.filter((faq) => {
-    if (selectedCategory === "All") return true;
-    return (faq as { category?: string }).category === selectedCategory;
-  });
+  const filteredFaqs = SITE_CONFIG.FAQS.filter((faq) =>
+    selectedCategory === 'All' ? true : faq.category === selectedCategory
+  );
 
   return (
-    <section id="faq" className="py-24 sm:py-32 relative overflow-hidden border-t border-[#1a241f] bg-[#060907]">
-      {/* Zero-Lag Hardware-Accelerated Ambient Glow */}
-      <div className="absolute inset-0 section-radial-glow pointer-events-none -z-10" />
-
-      <div className="max-w-[1600px] 2xl:max-w-[1720px] w-full mx-auto px-6 sm:px-10 lg:px-14 xl:px-20">
-        {/* Header */}
-        <div className="text-center max-w-3xl mx-auto mb-12 space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#00F5D4]/10 border border-[#00F5D4]/30 text-xs font-mono text-[#00F5D4]">
-            <HelpCircle className="w-3.5 h-3.5 text-[#00F5D4]" />
-            <span className="tracking-wider uppercase font-semibold">KNOWLEDGE BASE &bull; DECLASSIFIED SPECS</span>
-          </div>
-
-          <div className="flex items-center justify-center gap-3 flex-wrap">
-            <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-white leading-tight">
-              Frequently asked <span className="brand-gradient-text">questions.</span>
-            </h2>
-            <FunnyDetectiveBot isInvestigating={openIndex !== null} />
-          </div>
-
-          <p className="text-sm sm:text-base text-slate-300 leading-relaxed font-normal">
-            Essential facts about Stealth Mode hardware exclusion, provider key ownership, hotkey controls, and audio capabilities.
+    <section
+      id="faq"
+      className="py-24 sm:py-32 bg-[#0C0C0C] border-t border-[#1F1F1F] scroll-mt-20"
+    >
+      <div className="max-w-4xl mx-auto px-5 sm:px-8 space-y-10">
+        <div className="text-center space-y-4">
+          <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#A3A3A3] block">
+            Support &amp; Details
+          </span>
+          <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[#FAFAFA]">
+            Frequently asked questions.
+          </h2>
+          <p className="text-sm sm:text-base text-[#A3A3A3] max-w-xl mx-auto">
+            Technical details covering Windows DWM display exclusion, personal provider keys, audio capture, and local storage.
           </p>
         </div>
 
-        {/* Category Filter Pills */}
-        <div className="flex items-center justify-center gap-2 flex-wrap max-w-3xl mx-auto mb-10">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => {
-                setSelectedCategory(cat);
-                setOpenIndex(0);
-              }}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-mono transition-all cursor-pointer ${
-                selectedCategory === cat
-                  ? "bg-[#00F5D4]/20 text-[#00F5D4] border border-[#00F5D4]/50 font-bold"
-                  : "bg-[#0a0f0c] text-slate-400 border border-white/10 hover:text-white hover:border-white/20"
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
+        {/* Category Filter */}
+        <div className="flex items-center justify-center flex-wrap gap-2">
+          {CATEGORIES.map((category) => {
+            const active = selectedCategory === category;
+            return (
+              <button
+                key={category}
+                type="button"
+                onClick={() => {
+                  setSelectedCategory(category);
+                  setOpenIndex(0);
+                }}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#E5E5E5] text-[#0C0C0C] font-semibold'
+                    : 'bg-[#141414] border border-[#2E2E2E] text-[#A3A3A3] hover:text-[#FAFAFA] hover:border-[#4A4A4A]'
+                }`}
+              >
+                {category}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Accordion List */}
-        <div className="w-full max-w-4xl mx-auto space-y-3.5">
-          {filteredFaqs.map((faq, index) => {
-            const isOpen = openIndex === index;
-            const categoryName = (faq as { category?: string }).category;
+        {/* Accordion */}
+        <div className="space-y-3">
+          {filteredFaqs.map((faq, idx) => {
+            const isOpen = openIndex === idx;
             return (
-              <div
-                key={faq.question}
-                className="cyber-card rounded-xl overflow-hidden transition-all duration-200 relative"
-              >
-                <div className="cyber-reticle cyber-reticle-tl" />
-                <div className="cyber-reticle cyber-reticle-br" />
-
+              <SpotlightCard key={faq.question} className="bg-[#141414] overflow-hidden">
                 <button
                   type="button"
-                  onClick={() => toggleIndex(index)}
-                  className="w-full p-5 text-left flex items-center justify-between gap-4 focus:outline-none cursor-pointer"
+                  onClick={() => setOpenIndex(isOpen ? null : idx)}
                   aria-expanded={isOpen}
+                  className="w-full p-5 text-left flex items-center justify-between gap-4 focus:outline-none cursor-pointer"
                 >
                   <div className="space-y-1">
-                    {categoryName && (
-                      <span className="text-[10px] font-mono text-[#D4AF72] uppercase tracking-wider block font-semibold">
-                        // PROTOCOL: {categoryName}
-                      </span>
-                    )}
-                    <span className="text-sm sm:text-base font-bold text-white tracking-tight block">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#737373] block">
+                      {faq.category}
+                    </span>
+                    <span className="text-sm sm:text-base font-medium text-[#FAFAFA] block">
                       {faq.question}
                     </span>
                   </div>
 
-                  <div className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 transition-all ${
-                    isOpen 
-                      ? "bg-[#00F5D4]/20 border-[#00F5D4]/50 text-[#00F5D4]" 
-                      : "bg-[#090e0b] border-white/10 text-slate-400"
-                  }`}>
-                    {isOpen ? <Minus className="w-4 h-4 text-[#00F5D4]" /> : <Plus className="w-4 h-4" />}
-                  </div>
+                  <span
+                    className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
+                      isOpen
+                        ? 'bg-[#E5E5E5] border-[#FAFAFA] text-[#0C0C0C]'
+                        : 'bg-[#1C1C1C] border-[#333333] text-[#A3A3A3]'
+                    }`}
+                  >
+                    {isOpen ? <Minus className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                  </span>
                 </button>
 
                 <AnimatePresence initial={false}>
                   {isOpen && (
                     <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.18, ease: "easeInOut" }}
+                      initial={prefersReducedMotion ? false : { height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={prefersReducedMotion ? undefined : { height: 0, opacity: 0 }}
+                      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
                       className="overflow-hidden"
                     >
-                      <div className="px-5 pb-5 pt-2 text-xs sm:text-sm text-slate-200 leading-relaxed border-t border-white/10 font-normal">
+                      <div className="px-5 pb-5 pt-2 text-xs sm:text-sm text-[#A3A3A3] leading-relaxed border-t border-[#242424]">
                         {faq.answer}
                       </div>
                     </motion.div>
                   )}
                 </AnimatePresence>
-              </div>
+              </SpotlightCard>
             );
           })}
-        </div>
-
-        {/* Footnote */}
-        <div className="mt-12 text-center text-xs text-slate-400 font-mono">
-          Have more questions? Check the desktop app documentation or open an issue on GitHub.
         </div>
       </div>
     </section>

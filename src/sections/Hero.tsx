@@ -1,180 +1,122 @@
-import React, { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { Download, ChevronRight, Shield, Sparkles } from "lucide-react";
-import { SITE_CONFIG } from "../config/site";
-import { FunnyDramaticHeart } from "../components/FunnyDramaticHeart";
-import { LiveHudStage } from "../components/LiveHudStage";
+import React from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { ArrowDownRight, Download } from 'lucide-react';
+import { SITE_CONFIG } from '../config/site';
+import { MagneticLink } from '../components/MagneticButton';
+import { LiveHudStage } from '../components/LiveHudStage';
 
 export const Hero: React.FC = () => {
-  const fullText = "Veera AI";
-  const [displayedText, setDisplayedText] = useState("");
-  const [_isTypingComplete, setIsTypingComplete] = useState(false);
-
-  useEffect(() => {
-    let currentIndex = 0;
-    let timer: ReturnType<typeof setTimeout>;
-
-    const typeNextChar = () => {
-      if (currentIndex < fullText.length) {
-        currentIndex++;
-        setDisplayedText(fullText.slice(0, currentIndex));
-        timer = setTimeout(typeNextChar, 180);
-      } else {
-        setIsTypingComplete(true);
-        timer = setTimeout(() => {
-          setIsTypingComplete(false);
-          currentIndex = 0;
-          setDisplayedText("");
-          timer = setTimeout(typeNextChar, 350);
-        }, 6000);
-      }
-    };
-
-    timer = setTimeout(typeNextChar, 400);
-    return () => clearTimeout(timer);
-  }, []);
-
-  const heroCapabilityPills = [
-    "Hardware Cloaked (DWM Exclusion)",
-    "Real-Time Question Detection",
-    "Personal API Keys (BYOK)",
-    "Global Hotkey (Ctrl + D)",
-  ];
+  const prefersReducedMotion = useReducedMotion();
 
   return (
-    <section className="relative pt-32 pb-20 sm:pt-38 sm:pb-26 overflow-hidden bg-[#060907]">
-      {/* Zero-Lag Hardware-Accelerated Ambient Glow */}
-      <div className="absolute inset-0 hero-radial-glow pointer-events-none -z-10" />
-      <div className="absolute inset-0 cyber-grid-2050 opacity-40 pointer-events-none -z-10" />
+    <section className="relative pt-32 pb-20 sm:pt-40 sm:pb-28 bg-[#0C0C0C] overflow-hidden">
+      {/* Subtle architectural monochrome backdrop */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 carbon-grid opacity-45 pointer-events-none"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[420px] pointer-events-none"
+        style={{
+          background:
+            'radial-gradient(ellipse at 50% 0%, rgba(229, 229, 229, 0.08) 0%, transparent 70%)',
+        }}
+      />
 
-      <div className="max-w-[1600px] 2xl:max-w-[1720px] w-full mx-auto px-6 sm:px-10 lg:px-14 xl:px-20">
-        {/* Centered Hero Content */}
-        <div className="text-center max-w-6xl w-full mx-auto flex flex-col items-center">
-          {/* Release Badge */}
+      <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+        <div className="max-w-4xl mx-auto text-center flex flex-col items-center">
+          {/* Mandatory Primary Headline */}
           <motion.div
-            initial={{ opacity: 0, y: -10 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#00F5D4]/10 border border-[#00F5D4]/30 text-xs font-mono text-[#00F5D4] mb-3"
+            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+            className="w-full flex justify-center"
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-[#00F5D4] animate-pulse" />
-            <span className="tracking-wider uppercase font-semibold">NATIVE WINDOWS 10 / 11 COPILOT &bull; v{SITE_CONFIG.VERSION}</span>
+            <h1 className="silver-wordmark-text text-[4.25rem] sm:text-[7rem] md:text-[8.5rem] lg:text-[9.75rem] font-bold tracking-[0.14em] leading-[0.95] select-none uppercase">
+              {SITE_CONFIG.HERO_HEADLINE}
+            </h1>
           </motion.div>
 
-          {/* Main Brand Headline - Clean, High Visibility, Space Grotesk */}
-          <div className="relative w-full flex items-center justify-center py-2 sm:py-3">
-            {/* Subtle orbital ring accent without heavy filters */}
-            <div className="absolute w-[600px] h-[120px] border border-white/[0.04] rounded-full -rotate-3 pointer-events-none -z-10" />
-
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="w-full flex justify-center text-center relative z-10 py-1"
+          {/* Mandatory Signature Tagline */}
+          <motion.p
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
+            className="mt-4 sm:mt-5 text-lg sm:text-2xl font-normal tracking-tight text-[#A3A3A3] flex items-center justify-center gap-2"
+          >
+            <span>{SITE_CONFIG.HERO_TAGLINE}</span>
+            <svg
+              viewBox="0 0 24 24"
+              className="w-[18px] h-[18px] sm:w-[21px] sm:h-[21px] shrink-0 text-[#EF4444]"
+              fill="currentColor"
+              role="img"
+              aria-label="red heart"
             >
-              <h1 className="relative inline-flex items-center justify-center text-6xl sm:text-8xl md:text-9xl lg:text-[9.5rem] xl:text-[10.5rem] font-bold tracking-tight leading-none select-none text-center whitespace-nowrap">
-                <span className="invisible opacity-0 pointer-events-none select-none inline-block whitespace-nowrap font-bold" aria-hidden="true">
-                  {fullText}
-                </span>
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+            </svg>
+          </motion.p>
 
-                <span className="absolute inset-0 flex items-center justify-center whitespace-nowrap">
-                  <span className="brand-gradient-text inline-block text-center whitespace-nowrap font-bold">
-                    {displayedText}
-                  </span>
-                </span>
-              </h1>
-            </motion.div>
-          </div>
-
-          {/* Tagline */}
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
+          {/* Restraint Product Summary */}
+          <motion.p
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.12 }}
-            className="pt-2 sm:pt-3"
+            transition={{ duration: 0.6, delay: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            className="mt-6 max-w-2xl text-sm sm:text-base md:text-lg text-[#A3A3A3] leading-relaxed font-normal"
           >
-            <p className="text-lg sm:text-xl md:text-2xl font-normal tracking-wide text-center flex items-center justify-center gap-1.5 text-white">
-              <span className="tagline-spectrum font-medium inline-block text-center">
-                Your crush could never.
-              </span>
-              <FunnyDramaticHeart />
-            </p>
-          </motion.div>
+            {SITE_CONFIG.SUPPORTING_TEXT}
+          </motion.p>
 
-          {/* High-Impact, High-Readability Subtitle */}
+          {/* Primary & Secondary Actions */}
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.18 }}
-            className="pt-4 max-w-3xl mx-auto"
+            transition={{ duration: 0.6, delay: 0.32, ease: [0.16, 1, 0.3, 1] }}
+            className="mt-8 sm:mt-10 flex flex-col sm:flex-row items-center justify-center gap-3.5 w-full sm:w-auto"
           >
-            <p className="text-base sm:text-lg md:text-xl text-slate-200 leading-relaxed font-normal">
-              The stealth desktop assistant for technical interviews. Real-time speech transcription, instant algorithmic code synthesis, and hardware-level Stealth Mode that stays 100% invisible during Zoom, Teams, and Google Meet screen shares.
-            </p>
-          </motion.div>
-
-          {/* Clean, High-Contrast Modern CTAs */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.24 }}
-            className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-6 sm:pt-8 w-full max-w-xl mx-auto"
-          >
-            <a
+            <MagneticLink
               href={SITE_CONFIG.DOWNLOAD_URL}
               download={SITE_CONFIG.INSTALLER_FILENAME}
               rel="noopener noreferrer"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-xl cyber-btn-primary font-bold text-sm transition-all duration-200 active:scale-[0.98] shadow-lg group cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl silver-btn-primary text-sm cursor-pointer"
             >
-              <Download className="w-4 h-4 text-[#040605] transition-transform group-hover:-translate-y-0.5" />
-              <span>Download Veera AI v{SITE_CONFIG.VERSION}</span>
-              <span className="text-[11px] font-mono text-[#040605]/80 ml-1 px-1.5 py-0.5 rounded bg-black/10">
-                {SITE_CONFIG.INSTALLER_SIZE}
+              <Download className="w-4 h-4 text-[#0C0C0C]" />
+              <span>{SITE_CONFIG.PRIMARY_CTA}</span>
+              <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#0C0C0C]/10 text-[#0C0C0C]">
+                v{SITE_CONFIG.VERSION}
               </span>
-            </a>
+            </MagneticLink>
 
             <a
-              href="#stealth-mode"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl cyber-btn-secondary text-sm font-semibold transition-all cursor-pointer group"
+              href="#product-preview"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl silver-btn-secondary text-sm cursor-pointer"
             >
-              <Shield className="w-4 h-4 text-[#00F5D4]" />
-              <span>Experience Stealth Mode</span>
-              <ChevronRight className="w-4 h-4 text-[#00F5D4] transition-transform group-hover:translate-x-1" />
+              <span>{SITE_CONFIG.SECONDARY_CTA}</span>
+              <ArrowDownRight className="w-4 h-4 text-[#A3A3A3]" />
             </a>
           </motion.div>
 
-          {/* High-Readability Capability Badges */}
+          {/* Minimal Hardware Platform Line */}
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={prefersReducedMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 0.5, delay: 0.3 }}
-            className="pt-6 sm:pt-7 flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 text-xs font-mono"
+            transition={{ duration: 0.6, delay: 0.4 }}
+            className="mt-6 text-[11.5px] font-mono text-[#737373]"
           >
-            {heroCapabilityPills.map((label) => (
-              <span
-                key={label}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0e1410] border border-white/10 text-[11px] font-mono text-slate-300 hover:border-[#00F5D4]/40 hover:text-white transition-colors"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#00F5D4]" />
-                <span className="font-medium tracking-wide">{label}</span>
-              </span>
-            ))}
-          </motion.div>
-
-          {/* THE FLAGSHIP LIVE HUD STAGE SIMULATION */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.38 }}
-            className="w-full mt-12 sm:mt-14"
-          >
-            <div className="text-center mb-3 text-[11px] font-mono text-[#D4AF72] uppercase tracking-wider flex items-center justify-center gap-1.5 font-semibold">
-              <Sparkles className="w-3.5 h-3.5 text-[#00F5D4]" />
-              <span>Interactive Desktop HUD Preview</span>
-            </div>
-            <LiveHudStage />
+            {SITE_CONFIG.SUPPORTED_PLATFORM} &bull; {SITE_CONFIG.ARCHITECTURE} &bull; {SITE_CONFIG.INSTALLER_SIZE}
           </motion.div>
         </div>
+
+        {/* Interactive Product Introduction */}
+        <motion.div
+          id="product-preview"
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.38, ease: [0.16, 1, 0.3, 1] }}
+          className="mt-16 sm:mt-20 scroll-mt-24"
+        >
+          <LiveHudStage />
+        </motion.div>
       </div>
     </section>
   );
