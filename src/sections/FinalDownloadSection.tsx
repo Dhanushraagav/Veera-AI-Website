@@ -67,21 +67,24 @@ export const FinalDownloadSection: React.FC<FinalDownloadSectionProps> = ({ onRo
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1C1C1C] border border-[#333333] text-[11px] font-mono text-[#A3A3A3]">
                   <Monitor className="w-3.5 h-3.5 text-[#E5E5E5]" />
-                  <span>Public Windows Release &bull; v{SITE_CONFIG.VERSION}</span>
+                  <span>Windows Release &bull; v{SITE_CONFIG.VERSION}</span>
                 </div>
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#141414] border border-[#333333] text-[11px] font-mono text-[#E5E5E5]">
-                  <span>{SITE_CONFIG.UPCOMING_LABEL}</span>
+                  <span>Manual Installer Download</span>
                 </div>
               </div>
 
               <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[#FAFAFA] leading-tight">
-                Download VEERA AI for Windows.
+                Download VEERA AI v{SITE_CONFIG.VERSION}.
               </h2>
 
               <p className="text-sm sm:text-base text-[#A3A3A3] leading-relaxed">
-                Install the active public v{SITE_CONFIG.VERSION} 64-bit desktop setup (
+                Install the standalone 64-bit v{SITE_CONFIG.VERSION} Windows setup (
                 <code className="text-xs text-[#E5E5E5]">{SITE_CONFIG.INSTALLER_FILENAME}</code>
-                ). Next milestone <strong className="text-[#FAFAFA] font-medium">{SITE_CONFIG.UPCOMING_LABEL}</strong> introduces Ask AI, document-based QA, intent-adaptive answers, Carbon &amp; Silver UI, improved live transcription, and direct API key links.
+                ) featuring Ask AI, document-based QA, intent-adaptive answers, Carbon &amp; Silver UI, improved live transcription, and direct API key setup links.{' '}
+                <strong className="text-[#FAFAFA] font-medium">
+                  Existing v3.0.1 users must download and run this installer manually to upgrade.
+                </strong>
               </p>
             </div>
 

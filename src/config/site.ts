@@ -37,14 +37,12 @@ export const SITE_CONFIG = {
   PRIMARY_CTA: 'Download for Windows',
   SECONDARY_CTA: 'Explore product',
 
-  // Public release metadata pointing directly to verified public installer package
-  DOWNLOAD_URL:
-    'https://github.com/Dhanushraagav/Veera-AI-Downloads/raw/refs/heads/main/Veera-AI-3.0.1-x64-setup.exe',
-  INSTALLER_FILENAME: 'Veera-AI-3.0.1-x64-setup.exe',
-  INSTALLER_SIZE: '4.26 MB',
-  VERSION: '3.0.1',
-  UPCOMING_VERSION: '3.2.0',
-  UPCOMING_LABEL: 'v3.2.0 — Coming Soon',
+  // Public release metadata pointing directly to verified v3.2.0 manual setup package
+  DOWNLOAD_URL: '/downloads/Veera-AI-3.2.0-x64-setup.exe',
+  INSTALLER_FILENAME: 'Veera-AI-3.2.0-x64-setup.exe',
+  INSTALLER_SIZE: '5.25 MB',
+  VERSION: '3.2.0',
+  MANUAL_INSTALL_NOTE: 'Manual Setup Release • Upgrade from v3.0.1 by running this installer',
   SUPPORTED_PLATFORM: 'Windows 10 / Windows 11',
   ARCHITECTURE: '64-bit (x64) Windows Desktop App',
   REQUIREMENTS: 'Windows 10 (Build 19041+) or Windows 11 (64-bit), 4 GB RAM minimum',
@@ -99,7 +97,7 @@ export const SITE_CONFIG = {
     { label: 'Runtime', value: 'Tauri 2.x + Rust + WebView2' },
     { label: 'Processor', value: 'Intel Core i3 / AMD Ryzen 3 or higher' },
     { label: 'Memory', value: '4 GB RAM minimum' },
-    { label: 'Installer Size', value: '4.26 MB standalone setup' },
+    { label: 'Installer Size', value: '5.25 MB standalone setup' },
     { label: 'API Credentials', value: 'Personal BYOK keys via Windows DPAPI' },
   ],
 
@@ -182,7 +180,7 @@ export const SITE_CONFIG = {
       category: 'Ask AI & Documents',
       question: 'How does Ask AI handle uploaded documents and screenshots?',
       answer:
-        'In Veera AI v3.2.0 (Coming Soon), Ask AI locally extracts and indexes PDF, DOCX, XLSX, CSV, TXT, and Markdown files for grounded Q&A with page or worksheet citations alongside typed questions and screenshots.',
+        'In Veera AI v3.2.0, Ask AI locally extracts and indexes PDF, DOCX, XLSX, CSV, TXT, and Markdown files for grounded Q&A with page or worksheet citations alongside typed questions and screenshots. Note: v3.2.0 requires manual installer download to upgrade from v3.0.1.',
     },
     {
       category: 'Audio & Transcription',
