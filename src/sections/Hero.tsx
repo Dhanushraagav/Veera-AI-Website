@@ -15,7 +15,7 @@ const HERO_CHARS = ['V', 'E', 'E', 'R', 'A', ' ', 'A', 'I'];
 export const Hero: React.FC = () => {
   const sectionRef = useRef<HTMLElement>(null);
   const stageTiltRef = useRef<HTMLDivElement>(null);
-  const spotlightAuraRef = useRef<HTMLDivElement>(null);
+  const heroSpotlightRef = useRef<HTMLDivElement>(null);
   const hudWrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -88,60 +88,77 @@ export const Hero: React.FC = () => {
     return () => ctx.revert();
   }, []);
 
-  const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== 'mouse' || !stageTiltRef.current) return;
+  const handleHeroPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== 'mouse') return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
 
-    const rect = stageTiltRef.current.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const nx = x / Math.max(1, rect.width) - 0.5;
-    const ny = y / Math.max(1, rect.height) - 0.5;
+    if (sectionRef.current && heroSpotlightRef.current) {
+      const heroRect = sectionRef.current.getBoundingClientRect();
+      const hx = e.clientX - heroRect.left;
+      const hy = e.clientY - heroRect.top;
+      heroSpotlightRef.current.style.opacity = '1';
+      heroSpotlightRef.current.style.background = `radial-gradient(620px circle at ${hx}px ${hy}px, rgba(229, 229, 229, 0.075) 0%, rgba(229, 229, 229, 0.028) 38%, rgba(12, 12, 12, 0) 72%)`;
+    }
 
-    stageTiltRef.current.style.transform = `perspective(1200px) rotateX(${(-ny * 5).toFixed(2)}deg) rotateY(${(nx * 6).toFixed(2)}deg)`;
-
-    if (spotlightAuraRef.current) {
-      spotlightAuraRef.current.style.opacity = '1';
-      spotlightAuraRef.current.style.background = `radial-gradient(360px circle at ${x}px ${y}px, rgba(255,255,255,0.12), transparent 65%)`;
+    if (stageTiltRef.current) {
+      const rect = stageTiltRef.current.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+      const ny = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+      const clampedX = Math.max(-0.5, Math.min(0.5, nx));
+      const clampedY = Math.max(-0.5, Math.min(0.5, ny));
+      stageTiltRef.current.style.transform = `perspective(1200px) rotateX(${(-clampedY * 4.5).toFixed(2)}deg) rotateY(${(clampedX * 5.5).toFixed(2)}deg)`;
     }
   };
 
-  const handleStagePointerLeave = () => {
+  const handleHeroPointerLeave = () => {
     if (stageTiltRef.current) {
       stageTiltRef.current.style.transform = 'perspective(1200px) rotateX(0deg) rotateY(0deg)';
     }
-    if (spotlightAuraRef.current) {
-      spotlightAuraRef.current.style.opacity = '0';
+    if (heroSpotlightRef.current) {
+      heroSpotlightRef.current.style.opacity = '0';
     }
   };
 
   return (
     <section
       ref={sectionRef}
+      onPointerMove={handleHeroPointerMove}
+      onPointerLeave={handleHeroPointerLeave}
       className="relative pt-24 pb-20 sm:pt-28 sm:pb-28 bg-[#0C0C0C] overflow-hidden"
     >
-      {/* Flowing silver wave field, interactive particles & orbital light trails */}
+      {/* Flowing Veera AI audio waves, flanking voiceprints & geometric V blueprint */}
       <HeroBackdropCanvas />
 
-      {/* Subtle architectural perspective grid */}
+      {/* Seamless edge-faded architectural perspective grid */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 carbon-grid opacity-35 pointer-events-none"
+        className="absolute inset-0 carbon-grid opacity-30 pointer-events-none"
+        style={{
+          WebkitMaskImage:
+            'radial-gradient(ellipse 85% 75% at 50% 40%, rgba(0,0,0,1) 35%, rgba(0,0,0,0) 100%)',
+          maskImage:
+            'radial-gradient(ellipse 85% 75% at 50% 40%, rgba(0,0,0,1) 35%, rgba(0,0,0,0) 100%)',
+        }}
+      />
+
+      {/* Full-bleed edge-to-edge cursor silver lighting (no inner rounded container clipping) */}
+      <div
+        ref={heroSpotlightRef}
+        aria-hidden="true"
+        className="absolute inset-0 pointer-events-none opacity-0 transition-opacity duration-300"
+      />
+
+      {/* Seamless vertical dissolve into surrounding #0C0C0C surface */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-b from-transparent to-[#0C0C0C] pointer-events-none"
       />
 
       <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
         <div
           ref={stageTiltRef}
-          onPointerMove={handleStagePointerMove}
-          onPointerLeave={handleStagePointerLeave}
-          className="relative max-w-5xl mx-auto text-center flex flex-col items-center py-4 sm:py-6 rounded-3xl transform-gpu transition-transform duration-300 ease-out"
+          className="relative max-w-5xl mx-auto text-center flex flex-col items-center py-4 sm:py-6 transform-gpu transition-transform duration-300 ease-out"
         >
-          {/* Localized silver typography spotlight aura */}
-          <div
-            ref={spotlightAuraRef}
-            aria-hidden="true"
-            className="absolute inset-0 pointer-events-none rounded-3xl opacity-0 transition-opacity duration-300"
-          />
 
           {/* Procedural 3D Silver V Monogram Centered in Front */}
           <div data-hero-monogram className="mb-1 sm:mb-2 relative z-10">

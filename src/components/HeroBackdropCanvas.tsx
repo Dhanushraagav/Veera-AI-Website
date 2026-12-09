@@ -82,17 +82,17 @@ export const HeroBackdropCanvas: React.FC = () => {
       const parallaxY = (pointerRef.current.y - 0.5) * 18;
       const scrollParallax = Math.min(120, (window.scrollY || 0) * 0.12);
 
-      // 1. Soft overhead volumetric silver wash centering attention on VEERA AI
+      // 1. Soft overhead volumetric silver wash fading seamlessly to full transparency
       const topGlow = ctx.createRadialGradient(
         width * 0.5 + parallaxX * 1.1,
         height * 0.18 - scrollParallax * 0.35,
         12,
         width * 0.5,
         height * 0.28,
-        Math.max(width, height) * 0.58
+        Math.min(Math.max(width, height) * 0.52, 760)
       );
-      topGlow.addColorStop(0, 'rgba(229, 229, 229, 0.085)');
-      topGlow.addColorStop(0.5, 'rgba(163, 163, 163, 0.025)');
+      topGlow.addColorStop(0, 'rgba(229, 229, 229, 0.075)');
+      topGlow.addColorStop(0.5, 'rgba(163, 163, 163, 0.022)');
       topGlow.addColorStop(1, 'rgba(12, 12, 12, 0)');
       ctx.fillStyle = topGlow;
       ctx.fillRect(0, 0, width, height);
@@ -100,7 +100,7 @@ export const HeroBackdropCanvas: React.FC = () => {
       // 2. Monumental geometric "V" architectural blueprint hairlines framing the wordmark
       ctx.save();
       const vCenterX = width * 0.5 + parallaxX * 0.35;
-      const vTopY = height * 0.06 - scrollParallax * 0.15;
+      const vTopY = height * 0.04 - scrollParallax * 0.15;
       const vApexY = height * 0.48 - scrollParallax * 0.25;
       const halfSpan = Math.min(width * 0.42, 540);
 
@@ -120,39 +120,8 @@ export const HeroBackdropCanvas: React.FC = () => {
       ctx.stroke();
       ctx.restore();
 
-      // 3. DWM Exclusion & Region Crop Architectural Viewport Reticles (left & right corners)
-      const framePadX = Math.max(20, width * 0.055);
-      const framePadY = height * 0.11 - scrollParallax * 0.18;
-      const frameW = width - framePadX * 2;
-      const frameH = Math.min(height * 0.46, 520);
-      const tick = isNarrow ? 14 : 22;
-
-      ctx.strokeStyle = 'rgba(229, 229, 229, 0.13)';
-      ctx.lineWidth = 1;
-      const fx1 = framePadX - parallaxX * 0.22;
-      const fy1 = framePadY - parallaxY * 0.18;
-      const fx2 = fx1 + frameW;
-      const fy2 = fy1 + frameH;
-
-      // Four crisp capture-crop L-brackets framing the desktop stage
-      ctx.beginPath();
-      // Top-left
-      ctx.moveTo(fx1, fy1 + tick);
-      ctx.lineTo(fx1, fy1);
-      ctx.lineTo(fx1 + tick, fy1);
-      // Top-right
-      ctx.moveTo(fx2 - tick, fy1);
-      ctx.lineTo(fx2, fy1);
-      ctx.lineTo(fx2, fy1 + tick);
-      // Bottom-left
-      ctx.moveTo(fx1, fy2 - tick);
-      ctx.lineTo(fx1, fy2);
-      ctx.lineTo(fx1 + tick, fy2);
-      // Bottom-right
-      ctx.moveTo(fx2 - tick, fy2);
-      ctx.lineTo(fx2, fy2);
-      ctx.lineTo(fx2, fy2 - tick);
-      ctx.stroke();
+      // Keep slight vertical breathing parallax reference unused-safe
+      void parallaxY;
 
       // 4. Flanking Live Acoustic Spectrum Visualizer Bars (Mic + WASAPI motif, clear of center text)
       const sideBandWidth = isNarrow ? width * 0.18 : Math.min(width * 0.21, 270);

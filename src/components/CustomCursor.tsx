@@ -182,7 +182,7 @@ export const CustomCursor: React.FC = () => {
 
   return (
     <>
-      {/* Ambient cursor wash */}
+      {/* Ambient cursor wash with seamless radial outer falloff */}
       <div
         ref={spotlightRef}
         aria-hidden="true"
@@ -190,7 +190,7 @@ export const CustomCursor: React.FC = () => {
         style={{
           opacity: 0,
           background:
-            'radial-gradient(540px circle at var(--cx, 50%) var(--cy, 25%), rgba(229, 229, 229, 0.045), transparent 65%)',
+            'radial-gradient(620px circle at var(--cx, 50%) var(--cy, 25%), rgba(229, 229, 229, 0.045) 0%, rgba(229, 229, 229, 0.015) 40%, rgba(12, 12, 12, 0) 72%)',
         }}
       />
 
