@@ -86,7 +86,6 @@ export const Footer: React.FC<FooterProps> = ({ onRouteChange }) => {
               </li>
               <li className="text-[#737373]">Size: {SITE_CONFIG.INSTALLER_SIZE}</li>
               <li className="text-[#737373]">{SITE_CONFIG.SUPPORTED_PLATFORM}</li>
-              <li className="text-[#E5E5E5]">Manual Installer Release</li>
               <li>
                 <button
                   type="button"

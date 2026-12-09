@@ -31,14 +31,9 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onBackToHome }) => {
           <div className="flex justify-center">
             <BrandMark size="lg" showWordmark={false} />
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#141414] border border-[#333333] text-[11px] font-mono text-[#A3A3A3]">
-              <Monitor className="w-3.5 h-3.5 text-[#E5E5E5]" />
-              <span>Official Windows Release &bull; v{SITE_CONFIG.VERSION}</span>
-            </div>
-            <div className="inline-flex items-center px-3 py-1 rounded-full bg-[#1C1C1C] border border-[#333333] text-[11px] font-mono text-[#E5E5E5]">
-              Manual Installation Required
-            </div>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#141414] border border-[#333333] text-[11px] font-mono text-[#A3A3A3]">
+            <Monitor className="w-3.5 h-3.5 text-[#E5E5E5]" />
+            <span>Official Windows Production Release &bull; v{SITE_CONFIG.VERSION}</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[#FAFAFA]">
@@ -93,10 +88,6 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onBackToHome }) => {
                 </kbd>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[#737373]">Install Method</span>
-                <span className="text-[#E5E5E5]">Manual Installer Setup</span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
                 <span className="text-[#737373]">Credential Vault</span>
                 <span className="text-[#E5E5E5]">Windows DPAPI</span>
               </div>
@@ -143,40 +134,6 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onBackToHome }) => {
             </div>
           </SpotlightCard>
         </motion.div>
-
-        {/* v3.2.0 Release Notes & Upgrade Guidance */}
-        <SpotlightCard className="max-w-2xl mx-auto p-6 bg-[#141414]">
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#262626]">
-              <div>
-                <div className="text-xs font-mono uppercase tracking-wider text-[#FAFAFA]">
-                  Veera AI v{SITE_CONFIG.VERSION} Release Notes
-                </div>
-                <p className="text-xs text-[#A3A3A3] mt-0.5">
-                  Download and run <code className="text-[#E5E5E5]">{SITE_CONFIG.INSTALLER_FILENAME}</code> manually. In-app auto-updating from v3.0.1 is paused for this release; manual installation preserves your Windows DPAPI API keys.
-                </p>
-              </div>
-              <span className="px-2.5 py-1 rounded-md bg-[#1C1C1C] border border-[#333333] text-[11px] font-mono text-[#E5E5E5]">
-                Manual Setup &bull; v{SITE_CONFIG.VERSION}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              {SITE_CONFIG.RELEASE_HIGHLIGHTS.map((hl) => (
-                <div
-                  key={hl.id}
-                  className="p-3 rounded-lg bg-[#0C0C0C] border border-[#262626] space-y-1"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#FAFAFA] font-medium">{hl.title}</span>
-                    <span className="text-[9.5px] font-mono text-[#737373]">{hl.tag}</span>
-                  </div>
-                  <p className="text-[#A3A3A3] text-[11px] leading-relaxed">{hl.summary}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </SpotlightCard>
 
         {/* System Requirements */}
         <SpotlightCard className="max-w-2xl mx-auto p-6 bg-[#141414]">

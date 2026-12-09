@@ -19,13 +19,6 @@ export interface FaqEntry {
   answer: string;
 }
 
-export interface ReleaseHighlight {
-  id: string;
-  title: string;
-  summary: string;
-  tag: string;
-}
-
 export const SITE_CONFIG = {
   SITE_NAME: 'VEERA AI',
   FULL_NAME: 'Veera AI',
@@ -33,71 +26,26 @@ export const SITE_CONFIG = {
   HERO_TAGLINE: 'your crush could never',
   SMALL_LABEL: 'NATIVE WINDOWS INTERVIEW ASSISTANT',
   SUPPORTING_TEXT:
-    'Real-time speech transcription, visual screenshot problem solving, multimodal Ask AI with document QA, resume-grounded reasoning, and hardware-excluded desktop visibility — powered by your own API keys.',
+    'Real-time speech transcription, visual screenshot problem solving, resume-grounded reasoning, and hardware-excluded desktop visibility — powered by your own API keys.',
   PRIMARY_CTA: 'Download for Windows',
   SECONDARY_CTA: 'Explore product',
 
-  // Public release metadata pointing directly to verified v3.2.0 manual setup package
-  DOWNLOAD_URL: '/downloads/Veera-AI-3.2.0-x64-setup.exe',
-  INSTALLER_FILENAME: 'Veera-AI-3.2.0-x64-setup.exe',
-  INSTALLER_SIZE: '5.25 MB',
-  VERSION: '3.2.0',
-  MANUAL_INSTALL_NOTE: 'Manual Setup Release • Upgrade from v3.0.1 by running this installer',
+  // Public release metadata pointing directly to verified GitHub downloads repository
+  DOWNLOAD_URL:
+    'https://github.com/Dhanushraagav/Veera-AI-Downloads/raw/refs/heads/main/Veera-AI-3.0.1-x64-setup.exe',
+  INSTALLER_FILENAME: 'Veera-AI-3.0.1-x64-setup.exe',
+  INSTALLER_SIZE: '4.26 MB',
+  VERSION: '3.0.1',
   SUPPORTED_PLATFORM: 'Windows 10 / Windows 11',
   ARCHITECTURE: '64-bit (x64) Windows Desktop App',
   REQUIREMENTS: 'Windows 10 (Build 19041+) or Windows 11 (64-bit), 4 GB RAM minimum',
-
-  RELEASE_HIGHLIGHTS: [
-    {
-      id: 'ask-ai',
-      title: 'Ask AI Multimodal Assistant',
-      summary:
-        'Third dedicated Live Session workspace supporting typed questions, screenshots, clipboard images, and follow-up conversations in Auto, Document Only, and General AI modes.',
-      tag: 'NEW IN v3.2.0',
-    },
-    {
-      id: 'doc-qa',
-      title: 'Document-Based Question Answering',
-      summary:
-        'Local extraction and BM25 + Q&A retrieval across PDF, DOCX, XLSX, CSV, TXT, and Markdown files with page and worksheet source citations.',
-      tag: 'LOCAL RAG',
-    },
-    {
-      id: 'intent-adaptive',
-      title: 'Intent-Adaptive & Structured Responses',
-      summary:
-        'Automatically tailors conceptual explanations without unsolicited boilerplate programs while rendering syntax-highlighted code, Markdown tables, and clean numbered lists.',
-      tag: 'PRECISION',
-    },
-    {
-      id: 'carbon-silver',
-      title: 'Carbon & Silver UI + Silver V Monogram',
-      summary:
-        'Unified monochromatic #0C0C0C / #1C1C1C / #E5E5E5 palette and redesigned geometric Silver V branding across desktop, taskbar, and Live Session.',
-      tag: 'DESIGN',
-    },
-    {
-      id: 'live-transcription',
-      title: 'Improved Live Transcription',
-      summary:
-        'Bounded PCM audio coalescing, clean WASAPI lifecycle teardown, and provider cooldown backoff for continuous English speech.',
-      tag: 'RELIABILITY',
-    },
-    {
-      id: 'api-key-links',
-      title: 'Direct API Key Setup Links',
-      summary:
-        'One-click Get API Key and Cloudflare Account ID guidance inside onboarding and Settings while preserving Windows DPAPI storage.',
-      tag: 'ONBOARDING',
-    },
-  ] as ReleaseHighlight[],
 
   SYSTEM_REQUIREMENTS: [
     { label: 'Operating System', value: 'Windows 10 / 11 (64-bit)' },
     { label: 'Runtime', value: 'Tauri 2.x + Rust + WebView2' },
     { label: 'Processor', value: 'Intel Core i3 / AMD Ryzen 3 or higher' },
     { label: 'Memory', value: '4 GB RAM minimum' },
-    { label: 'Installer Size', value: '5.25 MB standalone setup' },
+    { label: 'Installer Size', value: '4.26 MB standalone setup' },
     { label: 'API Credentials', value: 'Personal BYOK keys via Windows DPAPI' },
   ],
 
@@ -106,19 +54,19 @@ export const SITE_CONFIG = {
       number: '01',
       title: 'Configure Keys & Context',
       summary:
-        'Use direct provider portal links to save Gemini, Groq, OpenRouter, or Cloudflare credentials in Windows DPAPI storage, upload your resume, and add target role details.',
+        'Save your personal Gemini, Groq, OpenRouter, or Cloudflare credentials in Windows DPAPI storage, upload your resume, and add the target job description.',
     },
     {
       number: '02',
-      title: 'Listen, Capture, or Ask',
+      title: 'Listen or Capture',
       summary:
-        'Capture live microphone and system audio continuously, crop on-screen coding or MCQ challenges, or attach PDF/Office documents and screenshots inside Ask AI.',
+        'Capture live microphone and system audio continuously in real time, or crop on-screen coding challenges, MCQs, and diagrams on demand.',
     },
     {
       number: '03',
       title: 'Reason & Review',
       summary:
-        'Read intent-adaptive Markdown conclusions, optimal code with Big-O complexity, or cited document and resume answers inside the Carbon & Silver workspace.',
+        'Read concise answer-first solutions, optimal code with Big-O complexity, or resume-grounded STAR talking points in the hardware-cloaked overlay.',
     },
   ] as WorkflowStep[],
 
@@ -174,13 +122,7 @@ export const SITE_CONFIG = {
       category: 'Keys & Providers',
       question: 'Which AI providers are supported with personal API keys (BYOK)?',
       answer:
-        'Veera natively supports personal API credentials for Google Gemini, Groq, OpenRouter, and Cloudflare Workers AI. You can launch each provider’s official key creation portal directly from onboarding and Settings while managing keys in Windows DPAPI.',
-    },
-    {
-      category: 'Ask AI & Documents',
-      question: 'How does Ask AI handle uploaded documents and screenshots?',
-      answer:
-        'In Veera AI v3.2.0, Ask AI locally extracts and indexes PDF, DOCX, XLSX, CSV, TXT, and Markdown files for grounded Q&A with page or worksheet citations alongside typed questions and screenshots. Note: v3.2.0 requires manual installer download to upgrade from v3.0.1.',
+        'Veera natively supports personal API credentials for Google Gemini, Groq, OpenRouter, and Cloudflare Workers AI. You control your own accounts, model preferences, usage quotas, and automatic rate-limit failover directly in Settings.',
     },
     {
       category: 'Audio & Transcription',
