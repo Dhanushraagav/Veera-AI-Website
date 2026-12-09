@@ -7,6 +7,8 @@ import { LiveTranscriptionDemo } from '../components/demos/LiveTranscriptionDemo
 import { ScreenshotSolverDemo } from '../components/demos/ScreenshotSolverDemo';
 import { RealTimeAnswersDemo } from '../components/demos/RealTimeAnswersDemo';
 import { ResumeContextDemo } from '../components/demos/ResumeContextDemo';
+import { AskAIDemo } from '../components/demos/AskAIDemo';
+import { SITE_CONFIG } from '../config/site';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -56,7 +58,7 @@ export const Features: React.FC = () => {
             Built for live technical rooms.
           </h2>
           <p className="text-sm sm:text-base text-[#A3A3A3] leading-relaxed">
-            Every Bento card below runs an interactive deterministic miniature of Veera AI&apos;s desktop subsystems — live waveform transcription, visual scan solving, streamed synthesis, and resume grounding.
+            Every Bento card below runs an interactive deterministic miniature of Veera AI&apos;s desktop subsystems — improved live transcription, visual scan solving, Ask AI multimodal document QA, intent-adaptive answers, and resume grounding.
           </p>
         </div>
 
@@ -73,7 +75,7 @@ export const Features: React.FC = () => {
                   Live Audio Transcription
                 </h3>
                 <p className="text-xs sm:text-sm text-[#A3A3A3] leading-relaxed max-w-xl">
-                  Captures microphone input and native Windows WASAPI system audio simultaneously, turning speech into interim and finalized English text.
+                  Captures microphone input and native Windows WASAPI system audio with bounded PCM coalescing and rate-limit cooldown recovery for continuous English speech.
                 </p>
               </div>
               <LiveTranscriptionDemo />
@@ -98,18 +100,40 @@ export const Features: React.FC = () => {
             </TiltSpotlightCard>
           </div>
 
+          <div data-bento-card className="lg:col-span-12 flex">
+            <TiltSpotlightCard showPerimeterBeam className="p-6 sm:p-7 w-full gap-6">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="space-y-2 max-w-2xl">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[#737373]">
+                    <span>03 / ASK AI MULTIMODAL ASSISTANT</span>
+                    <span className="px-2 py-0.5 rounded bg-[#141414] border border-[#333333] text-[#E5E5E5]">
+                      {SITE_CONFIG.UPCOMING_LABEL}
+                    </span>
+                  </div>
+                  <h3 className="text-xl sm:text-2xl font-semibold text-[#FAFAFA]">
+                    Ask AI &amp; Document-Based Question Answering
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#A3A3A3] leading-relaxed">
+                    Combines typed questions, screenshots, and local PDF, DOCX, XLSX, CSV, TXT, and Markdown retrieval in Auto, Document Only, or General AI modes — adapting structure and length to your exact question intent.
+                  </p>
+                </div>
+              </div>
+              <AskAIDemo />
+            </TiltSpotlightCard>
+          </div>
+
           <div data-bento-card className="lg:col-span-6 flex">
             <TiltSpotlightCard showPerimeterBeam className="p-6 sm:p-7 w-full gap-6">
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-[11px] font-mono text-[#737373]">
-                  <span>03 / STRUCTURED SYNTHESIS</span>
-                  <span>ANSWER-FIRST FORMAT</span>
+                  <span>04 / STRUCTURED SYNTHESIS</span>
+                  <span>INTENT-ADAPTIVE</span>
                 </div>
                 <h3 className="text-xl sm:text-2xl font-semibold text-[#FAFAFA]">
-                  Real-Time AI Answers
+                  Structured &amp; Intent-Adaptive Answers
                 </h3>
                 <p className="text-xs sm:text-sm text-[#A3A3A3] leading-relaxed">
-                  Streams concise answer-first conclusions backed by key points, complexity notes, and language-targeted code.
+                  Delivers clean Markdown, compact comparison tables, and syntax-highlighted code without unsolicited example programs on conceptual questions.
                 </p>
               </div>
               <RealTimeAnswersDemo />
@@ -120,7 +144,7 @@ export const Features: React.FC = () => {
             <TiltSpotlightCard showPerimeterBeam className="p-6 sm:p-7 w-full gap-6">
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-[11px] font-mono text-[#737373]">
-                  <span>04 / SESSION GROUNDING</span>
+                  <span>05 / SESSION GROUNDING</span>
                   <span>PDF • DOCX • TXT</span>
                 </div>
                 <h3 className="text-xl sm:text-2xl font-semibold text-[#FAFAFA]">
@@ -135,19 +159,19 @@ export const Features: React.FC = () => {
           </div>
 
           <div data-bento-card className="lg:col-span-12">
-            <TiltSpotlightCard maxTilt={1.6} className="p-6 sm:p-7">
+            <TiltSpotlightCard maxTilt={1.6} className="p-6 sm:p-7 space-y-5">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div className="space-y-1.5 max-w-xl">
                   <div className="flex items-center gap-2 text-[11px] font-mono text-[#A3A3A3]">
                     <Sliders className="w-3.5 h-3.5 text-[#E5E5E5]" />
-                    <span>05 / OPERATOR CONTROLS</span>
+                    <span>06 / v3.2.0 RELEASE HIGHLIGHTS • {SITE_CONFIG.UPCOMING_LABEL}</span>
                   </div>
                   <h3 className="text-lg sm:text-xl font-semibold text-[#FAFAFA]">
-                    Complete session discretion, manual or automatic.
+                    Carbon &amp; Silver desktop refinement with direct API key setup.
                   </h3>
                   <p className="text-xs sm:text-sm text-[#A3A3A3] leading-relaxed">
-                    Trigger answers on demand with{' '}
-                    <strong className="text-[#FAFAFA] font-medium">Answer Now</strong>, toggle hands-free mode, adjust opacity, or reset session memory cleanly.
+                    Triggers answers manually or hands-free via{' '}
+                    <strong className="text-[#FAFAFA] font-medium">Ctrl + D</strong>, introduces the new Silver V icon, and opens official provider portals directly from onboarding and Settings.
                   </p>
                 </div>
 
@@ -169,9 +193,26 @@ export const Features: React.FC = () => {
                   </div>
 
                   <div className="px-3.5 py-2 rounded-xl bg-[#121212] border border-[#2B2B2B] text-xs font-mono text-[#A3A3A3]">
-                    Clear: <span className="text-[#FAFAFA]">Single-Click Reset</span>
+                    {SITE_CONFIG.UPCOMING_LABEL}
                   </div>
                 </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-4 border-t border-[#222222]">
+                {SITE_CONFIG.RELEASE_HIGHLIGHTS.map((item) => (
+                  <div
+                    key={item.id}
+                    className="p-3.5 rounded-xl bg-[#0C0C0C] border border-[#262626] space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[#FAFAFA]">{item.title}</span>
+                      <span className="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-[#141414] border border-[#333333] text-[#A3A3A3] shrink-0">
+                        {item.tag}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#A3A3A3] leading-relaxed">{item.summary}</p>
+                  </div>
+                ))}
               </div>
             </TiltSpotlightCard>
           </div>

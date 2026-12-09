@@ -165,6 +165,16 @@ export const Hero: React.FC = () => {
             <SilverMonogram3D variant="hero" />
           </div>
 
+          {/* Upcoming Release Preview Badge */}
+          <div
+            data-hero-fade
+            className="mb-4 inline-flex flex-wrap items-center justify-center gap-2 px-3 py-1 rounded-full bg-[#141414] border border-[#333333] text-[11px] font-mono text-[#A3A3A3]"
+          >
+            <span className="text-[#FAFAFA] font-semibold">{SITE_CONFIG.UPCOMING_LABEL}</span>
+            <span className="text-[#525252]" aria-hidden="true">&bull;</span>
+            <span>Ask AI &bull; Document QA &bull; Carbon &amp; Silver</span>
+          </div>
+
           {/* Mandatory Unified Dominant Headline: VEERA AI */}
           <h1
             aria-label="VEERA AI"
