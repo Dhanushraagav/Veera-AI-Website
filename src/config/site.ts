@@ -37,12 +37,12 @@ export const SITE_CONFIG = {
   PRIMARY_CTA: 'Download for Windows',
   SECONDARY_CTA: 'Explore product',
 
-  // Public release metadata pointing directly to verified v3.2.0 manual setup package
-  DOWNLOAD_URL: '/downloads/Veera-AI-3.2.0-x64-setup.exe',
-  INSTALLER_FILENAME: 'Veera-AI-3.2.0-x64-setup.exe',
+  // Public release metadata pointing directly to verified v3.2.1 manual setup package
+  DOWNLOAD_URL: '/downloads/Veera-AI-3.2.1-x64-setup.exe',
+  INSTALLER_FILENAME: 'Veera-AI-3.2.1-x64-setup.exe',
   INSTALLER_SIZE: '5.25 MB',
-  VERSION: '3.2.0',
-  MANUAL_INSTALL_NOTE: 'Manual Setup Release • Upgrade from v3.0.1 by running this installer',
+  VERSION: '3.2.1',
+  MANUAL_INSTALL_NOTE: 'Manual Setup Release • Single-Instance & Hotkey Update • Upgrade from v3.0.1/v3.2.0',
   SUPPORTED_PLATFORM: 'Windows 10 / Windows 11',
   ARCHITECTURE: '64-bit (x64) Windows Desktop App',
   REQUIREMENTS: 'Windows 10 (Build 19041+) or Windows 11 (64-bit), 4 GB RAM minimum',
@@ -53,7 +53,7 @@ export const SITE_CONFIG = {
       title: 'Quick Query Multimodal Workspace',
       summary:
         'Third dedicated Live Session tab with stealth-safe non-activating Paste & Screenshot controls, explicit Type/Done/Escape editing, and local document QA across Auto, Document Only, and General modes.',
-      tag: 'NEW IN v3.2.0',
+      tag: 'NEW IN v3.2.1',
     },
     {
       id: 'doc-qa',
@@ -85,9 +85,9 @@ export const SITE_CONFIG = {
     },
     {
       id: 'live-transcription',
-      title: 'Low-Latency Live Transcription & Key Links',
+      title: 'Hotkeys, Single-Instance & Live STT',
       summary:
-        'Bounded PCM audio coalescing, rate-limit cooldown recovery, WASAPI loopback cleanup, plus one-click Get API Key portal links with Windows DPAPI encryption.',
+        'Single-instance focus lock prevents stacked windows, Alt+D & Ctrl+D global hotkeys work reliably, plus bounded PCM audio coalescing and one-click Get API Key links.',
       tag: 'RELIABILITY',
     },
   ] as ReleaseHighlight[],
@@ -180,7 +180,7 @@ export const SITE_CONFIG = {
       category: 'Quick Query & Documents',
       question: 'How does Quick Query handle uploaded documents, screenshots, and typing?',
       answer:
-        'In Veera AI v3.2.0, Quick Query locally extracts and indexes PDF, DOCX, XLSX, CSV, TXT, and Markdown files for grounded Q&A with page or worksheet citations alongside non-activating Paste/Capture and explicit Type editing. Note: v3.2.0 requires manual installer download to upgrade from v3.0.1.',
+        'In Veera AI v3.2.1, Quick Query locally extracts and indexes PDF, DOCX, XLSX, CSV, TXT, and Markdown files for grounded Q&A with page or worksheet citations alongside non-activating Paste/Capture and explicit Type editing. Note: v3.2.1 requires manual installer download to upgrade from v3.0.1 or v3.2.0.',
     },
     {
       category: 'Audio & Transcription',

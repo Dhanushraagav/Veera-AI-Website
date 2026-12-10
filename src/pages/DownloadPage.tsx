@@ -144,7 +144,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onBackToHome }) => {
           </SpotlightCard>
         </motion.div>
 
-        {/* v3.2.0 Release Notes & Upgrade Guidance */}
+        {/* v3.2.1 Release Notes & Upgrade Guidance */}
         <SpotlightCard className="max-w-2xl mx-auto p-6 bg-[#141414]">
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#262626]">
