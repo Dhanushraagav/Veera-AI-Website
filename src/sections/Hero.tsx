@@ -165,7 +165,7 @@ export const Hero: React.FC = () => {
             <SilverMonogram3D variant="hero" />
           </div>
 
-          {/* v3.2.1 Release Pill */}
+          {/* v3.2.2 Release Pill */}
           <div
             data-hero-fade
             className="mb-4 inline-flex flex-wrap items-center justify-center gap-2 px-3 py-1 rounded-full bg-[#141414] border border-[#333333] text-[11px] font-mono text-[#A3A3A3]"

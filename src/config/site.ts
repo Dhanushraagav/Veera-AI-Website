@@ -37,12 +37,12 @@ export const SITE_CONFIG = {
   PRIMARY_CTA: 'Download for Windows',
   SECONDARY_CTA: 'Explore product',
 
-  // Public release metadata pointing directly to verified v3.2.1 manual setup package
-  DOWNLOAD_URL: '/downloads/Veera-AI-3.2.1-x64-setup.exe',
-  INSTALLER_FILENAME: 'Veera-AI-3.2.1-x64-setup.exe',
-  INSTALLER_SIZE: '5.25 MB',
-  VERSION: '3.2.1',
-  MANUAL_INSTALL_NOTE: 'Manual Setup Release • Single-Instance & Hotkey Update • Upgrade from v3.0.1/v3.2.0',
+  // Public release metadata pointing directly to verified v3.2.2 manual setup package
+  DOWNLOAD_URL: '/downloads/Veera-AI-3.2.2-x64-setup.exe',
+  INSTALLER_FILENAME: 'Veera-AI-3.2.2-x64-setup.exe',
+  INSTALLER_SIZE: '5.29 MB',
+  VERSION: '3.2.2',
+  MANUAL_INSTALL_NOTE: 'Manual Setup Release • Zero-Focus Alt+T Type Mode & Hotkey Update • Upgrade from v3.0.1–v3.2.1',
   SUPPORTED_PLATFORM: 'Windows 10 / Windows 11',
   ARCHITECTURE: '64-bit (x64) Windows Desktop App',
   REQUIREMENTS: 'Windows 10 (Build 19041+) or Windows 11 (64-bit), 4 GB RAM minimum',
@@ -50,10 +50,10 @@ export const SITE_CONFIG = {
   RELEASE_HIGHLIGHTS: [
     {
       id: 'quick-query',
-      title: 'Quick Query Multimodal Workspace',
+      title: 'Quick Query Zero-Focus Type Mode (Alt+T)',
       summary:
-        'Third dedicated Live Session tab with stealth-safe non-activating Paste & Screenshot controls, explicit Type/Done/Escape editing, and local document QA across Auto, Document Only, and General modes.',
-      tag: 'NEW IN v3.2.1',
+        'Third dedicated Live Session tab with stealth-safe non-activating Paste, Screenshot, local document QA, and Alt+T keyboard interception without exiting browser fullscreen.',
+      tag: 'NEW IN v3.2.2',
     },
     {
       id: 'doc-qa',
@@ -97,7 +97,7 @@ export const SITE_CONFIG = {
     { label: 'Runtime', value: 'Tauri 2.x + Rust + WebView2' },
     { label: 'Processor', value: 'Intel Core i3 / AMD Ryzen 3 or higher' },
     { label: 'Memory', value: '4 GB RAM minimum' },
-    { label: 'Installer Size', value: '5.25 MB standalone setup' },
+    { label: 'Installer Size', value: '5.29 MB standalone setup' },
     { label: 'API Credentials', value: 'Personal BYOK keys via Windows DPAPI' },
   ],
 
@@ -180,7 +180,7 @@ export const SITE_CONFIG = {
       category: 'Quick Query & Documents',
       question: 'How does Quick Query handle uploaded documents, screenshots, and typing?',
       answer:
-        'In Veera AI v3.2.1, Quick Query locally extracts and indexes PDF, DOCX, XLSX, CSV, TXT, and Markdown files for grounded Q&A with page or worksheet citations alongside non-activating Paste/Capture and explicit Type editing. Note: v3.2.1 requires manual installer download to upgrade from v3.0.1 or v3.2.0.',
+        'In Veera AI v3.2.2, Quick Query locally extracts and indexes PDF, DOCX, XLSX, CSV, TXT, and Markdown files for grounded Q&A with page or worksheet citations alongside non-activating Paste/Capture and Alt+T zero-focus typing. Note: v3.2.2 requires manual installer download to upgrade from earlier versions.',
     },
     {
       category: 'Audio & Transcription',
