@@ -68,7 +68,7 @@ export const PrivacySection: React.FC = () => {
       id="privacy"
       className="py-24 sm:py-32 bg-[#0C0C0C] border-t border-[#1F1F1F] scroll-mt-20"
     >
-      <div className="w-full px-5 sm:px-8 lg:px-14 xl:px-20 space-y-12">
+      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:px-8 lg:px-[5%] space-y-12">
         <div data-privacy-card className="max-w-2xl space-y-4">
           <span className="text-xs font-medium uppercase tracking-[0.2em] text-[#A3A3A3] block">
             Privacy &amp; Architecture

@@ -64,7 +64,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeRoute, onRouteChange }) =>
           : 'bg-transparent py-5'
       }`}
     >
-      <div className="w-full px-5 sm:px-8 lg:px-14 xl:px-20 flex items-center justify-between gap-4">
+      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:px-8 lg:px-[5%] flex items-center justify-between gap-4">
         {/* Brand Monogram & Wordmark */}
         <button
           type="button"

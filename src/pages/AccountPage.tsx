@@ -169,8 +169,8 @@ export const AccountPage: React.FC<AccountPageProps> = ({ onRouteChange }) => {
   const displayFullName = accountData?.profile?.fullName ?? metadataFullName;
 
   return (
-    <section className="min-h-screen pt-28 pb-24 px-5 sm:px-8 lg:px-14 xl:px-20 bg-[#0C0C0C]">
-      <div className="w-full space-y-8">
+    <section className="min-h-screen pt-28 pb-24 bg-[#0C0C0C]">
+      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:px-8 lg:px-[5%] space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <button
             type="button"

@@ -233,7 +233,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode, onRouteChange }) => {
 
   if (user && effectiveMode !== 'reset-password') {
     return (
-      <section className="min-h-screen pt-32 pb-20 px-5 sm:px-8 bg-[#0C0C0C]">
+      <section className="min-h-screen pt-32 pb-20 px-4 sm:px-6 md:px-8 lg:px-[5%] bg-[#0C0C0C]">
         <div className="max-w-md mx-auto">
           <SpotlightCard className="p-7 bg-[#141414] space-y-5 text-center">
             <div className="w-11 h-11 rounded-2xl bg-[#1C1C1C] border border-[#333333] flex items-center justify-center mx-auto">
@@ -268,7 +268,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode, onRouteChange }) => {
   }
 
   return (
-    <section className="min-h-screen pt-28 pb-20 px-5 sm:px-8 bg-[#0C0C0C]">
+    <section className="min-h-screen pt-28 pb-20 px-4 sm:px-6 md:px-8 lg:px-[5%] bg-[#0C0C0C]">
       <div className="max-w-md mx-auto space-y-6">
         <button
           type="button"

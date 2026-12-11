@@ -100,7 +100,7 @@ export const StealthMode: React.FC = () => {
       id="stealth-mode"
       className="py-24 sm:py-32 bg-[#0C0C0C] border-t border-[#1F1F1F] scroll-mt-20"
     >
-      <div className="w-full px-5 sm:px-8 lg:px-14 xl:px-20 space-y-12">
+      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:px-8 lg:px-[5%] space-y-12">
         {/* Heading Row */}
         <div data-stealth-reveal className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-2xl space-y-4">

@@ -59,7 +59,7 @@ export const FinalDownloadSection: React.FC<FinalDownloadSectionProps> = ({ onRo
         }}
       />
 
-      <div className="w-full px-5 sm:px-8 lg:px-14 xl:px-20 relative z-10">
+      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:px-8 lg:px-[5%] relative z-10">
         <SpotlightCard data-closing-card className="p-8 sm:p-12 bg-[#121212]">
           <div className="flex flex-col items-center text-center space-y-5">
             {/* Procedural Interactive 3D Silver V Monogram */}

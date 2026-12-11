@@ -12,7 +12,7 @@ export const Footer: React.FC<FooterProps> = ({ onRouteChange }) => {
   const { openDownloadModal } = useDownloadModal();
   return (
     <footer className="border-t border-[#1F1F1F] bg-[#0C0C0C] py-14 text-xs text-[#A3A3A3]">
-      <div className="w-full px-5 sm:px-8 lg:px-14 xl:px-20 space-y-12">
+      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:px-8 lg:px-[5%] space-y-12">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
           {/* Brand summary */}
           <div className="md:col-span-6 space-y-4">
