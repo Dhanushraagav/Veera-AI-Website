@@ -324,15 +324,19 @@ export function loadRazorpayCheckoutScript(): Promise<RazorpayConstructor> {
 }
 
 /**
- * Calls `create-contribution` once with the authenticated user's Bearer JWT and enforces expected payment mode.
+ * Calls `create-contribution` once with the authenticated user's Bearer JWT and requested `payment_mode`.
+ * Requested `payment_mode` is an untrusted client preference; backend authorization and server-side
+ * Live Mode controls remain authoritative, and returned credentials are checked against `requestedMode`.
  */
 export async function createRazorpayContributionOrder(params: {
   client: Pick<SupabaseClient, 'functions'>;
   amountPaise: number;
   accessToken: string | null | undefined;
+  paymentMode?: PaymentMode;
   expectedMode?: PaymentMode;
 }): Promise<CreateContributionOutcome> {
-  const expectedMode: PaymentMode = params.expectedMode === 'live' ? 'live' : 'test';
+  const expectedMode: PaymentMode =
+    (params.paymentMode ?? params.expectedMode) === 'live' ? 'live' : 'test';
   const accessToken = params.accessToken?.trim();
   if (!accessToken) {
     return {
@@ -358,7 +362,10 @@ export async function createRazorpayContributionOrder(params: {
     const { data, error } = await params.client.functions.invoke<CreateContributionResponse>(
       'create-contribution',
       {
-        body: { amount_paise: params.amountPaise },
+        body: {
+          amount_paise: params.amountPaise,
+          payment_mode: expectedMode,
+        },
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
@@ -440,13 +447,17 @@ export async function createRazorpayContributionOrder(params: {
 }
 
 /**
- * Calls `verify-contribution` on the backend with the authenticated user's Bearer JWT.
+ * Calls `verify-contribution` on the backend with the authenticated user's Bearer JWT and configured `payment_mode`.
+ * Requested `payment_mode` is an untrusted client preference; backend verification remains authoritative.
  */
 export async function verifyRazorpayContribution(params: {
   client: Pick<SupabaseClient, 'functions'>;
   payload: VerifyContributionRequest;
   accessToken: string | null | undefined;
+  paymentMode?: PaymentMode;
 }): Promise<VerifyContributionOutcome> {
+  const requestedMode: PaymentMode =
+    (params.paymentMode ?? params.payload.payment_mode) === 'live' ? 'live' : 'test';
   const accessToken = params.accessToken?.trim();
   if (!accessToken) {
     return {
@@ -478,6 +489,7 @@ export async function verifyRazorpayContribution(params: {
           razorpay_order_id: orderId,
           razorpay_payment_id: paymentId,
           razorpay_signature: signature,
+          payment_mode: requestedMode,
         },
         headers: {
           Authorization: `Bearer ${accessToken}`,

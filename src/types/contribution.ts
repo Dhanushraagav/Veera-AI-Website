@@ -30,6 +30,11 @@ export type ContributionPhase =
   | 'cancelled'
   | 'failed';
 
+export interface CreateContributionRequest {
+  amount_paise: number;
+  payment_mode: PaymentMode;
+}
+
 export interface CreateContributionResponse {
   contribution_id: string;
   order_id: string;
@@ -45,6 +50,7 @@ export interface VerifyContributionRequest {
   razorpay_order_id: string;
   razorpay_payment_id: string;
   razorpay_signature: string;
+  payment_mode?: PaymentMode;
 }
 
 export interface VerifyContributionResponse {

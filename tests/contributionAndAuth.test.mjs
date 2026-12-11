@@ -166,7 +166,7 @@ test('Contribution Order Creation: requires auth token, enforces Test Mode, and 
             data: {
               contribution_id: 'contrib_100',
               order_id: 'order_test_100',
-              amount: 10000,
+              amount: 3000,
               currency: 'INR',
               key_id: 'rzp_test_12345',
               name: 'Veera AI',
@@ -178,16 +178,17 @@ test('Contribution Order Creation: requires auth token, enforces Test Mode, and 
         },
       },
     },
-    amountPaise: 10000,
+    amountPaise: 3000,
     accessToken: 'user-access-jwt',
+    paymentMode: 'test',
   });
 
   assert.equal(valid.ok, true);
   assert.equal(capturedInvoke.fnName, 'create-contribution');
-  assert.deepEqual(capturedInvoke.opts.body, { amount_paise: 10000 });
+  assert.deepEqual(capturedInvoke.opts.body, { amount_paise: 3000, payment_mode: 'test' });
   assert.equal(capturedInvoke.opts.headers.Authorization, 'Bearer user-access-jwt');
   assert.equal(valid.data?.order_id, 'order_test_100');
-  assert.equal(valid.data?.amount, 10000);
+  assert.equal(valid.data?.amount, 3000);
   assert.equal(valid.data?.currency, 'INR');
   assert.equal(valid.data?.key_id, 'rzp_test_12345');
 
@@ -209,32 +210,38 @@ test('Contribution Order Creation: requires auth token, enforces Test Mode, and 
     },
     amountPaise: 10000,
     accessToken: 'jwt-token',
-    expectedMode: 'live',
+    paymentMode: 'live',
   });
   assert.equal(expectedLiveBlockedTestKey.ok, false);
   assert.equal(expectedLiveBlockedTestKey.code, 'MODE_MISMATCH');
 
+  let capturedLiveInvoke = null;
   const expectedLiveValid = await createRazorpayContributionOrder({
     client: {
       functions: {
-        invoke: async () => ({
-          data: {
-            contribution_id: 'contrib_live_1',
-            order_id: 'order_live_1',
-            amount: 10000,
-            currency: 'INR',
-            key_id: 'rzp_live_mock_key',
-            mode: 'live',
-          },
-          error: null,
-        }),
+        invoke: async (fnName, opts) => {
+          capturedLiveInvoke = { fnName, opts };
+          return {
+            data: {
+              contribution_id: 'contrib_live_1',
+              order_id: 'order_live_1',
+              amount: 10000,
+              currency: 'INR',
+              key_id: 'rzp_live_mock_key',
+              mode: 'live',
+            },
+            error: null,
+          };
+        },
       },
     },
     amountPaise: 10000,
     accessToken: 'jwt-token',
-    expectedMode: 'live',
+    paymentMode: 'live',
   });
   assert.equal(expectedLiveValid.ok, true);
+  assert.equal(capturedLiveInvoke.fnName, 'create-contribution');
+  assert.deepEqual(capturedLiveInvoke.opts.body, { amount_paise: 10000, payment_mode: 'live' });
   assert.equal(expectedLiveValid.data?.mode, 'live');
 });
 
@@ -275,6 +282,7 @@ test('Contribution Verification & Pending Reconciliation: verifies signature via
       razorpay_signature: 'sig_valid',
     },
     accessToken: 'user-jwt',
+    paymentMode: 'test',
   });
   assert.equal(verifiedRes.ok, true);
   assert.equal(verifiedRes.verified, true);
@@ -283,8 +291,35 @@ test('Contribution Verification & Pending Reconciliation: verifies signature via
     razorpay_order_id: 'order_test_100',
     razorpay_payment_id: 'pay_test_100',
     razorpay_signature: 'sig_valid',
+    payment_mode: 'test',
   });
   assert.equal(verifyInvoke.opts.headers.Authorization, 'Bearer user-jwt');
+
+  let verifyLiveInvoke = null;
+  const verifiedLiveRes = await verifyRazorpayContribution({
+    client: {
+      functions: {
+        invoke: async (fnName, opts) => {
+          verifyLiveInvoke = { fnName, opts };
+          return { data: { status: 'paid', verified: true }, error: null };
+        },
+      },
+    },
+    payload: {
+      razorpay_order_id: 'order_live_100',
+      razorpay_payment_id: 'pay_live_100',
+      razorpay_signature: 'sig_live_valid',
+    },
+    accessToken: 'user-jwt',
+    paymentMode: 'live',
+  });
+  assert.equal(verifiedLiveRes.ok, true);
+  assert.deepEqual(verifyLiveInvoke.opts.body, {
+    razorpay_order_id: 'order_live_100',
+    razorpay_payment_id: 'pay_live_100',
+    razorpay_signature: 'sig_live_valid',
+    payment_mode: 'live',
+  });
 
   const invalidSig = await verifyRazorpayContribution({
     client: {

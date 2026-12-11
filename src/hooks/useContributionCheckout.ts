@@ -192,7 +192,7 @@ export function useContributionCheckout(options: UseContributionCheckoutOptions 
         client: supabase,
         amountPaise: validation.amountPaise,
         accessToken: activeSession.access_token,
-        expectedMode: paymentMode,
+        paymentMode,
       });
 
       if (!orderRes.ok || !orderRes.data) {
@@ -275,8 +275,10 @@ export function useContributionCheckout(options: UseContributionCheckoutOptions 
                   razorpay_order_id: response.razorpay_order_id || orderData.order_id,
                   razorpay_payment_id: response.razorpay_payment_id ?? '',
                   razorpay_signature: response.razorpay_signature ?? '',
+                  payment_mode: paymentMode,
                 },
                 accessToken: verifyToken,
+                paymentMode,
               });
 
               if (!verifyRes.ok && verifyRes.code !== 'NETWORK_ERROR') {
