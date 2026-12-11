@@ -106,7 +106,7 @@ export const LiveHudStage: React.FC = () => {
   };
 
   return (
-    <SpotlightCard className="w-full max-w-5xl mx-auto overflow-hidden shadow-2xl">
+    <SpotlightCard className="w-full max-w-5xl mx-auto overflow-hidden shadow-2xl" contentClassName="gap-0">
       {/* Window Titlebar */}
       <div className="px-4 sm:px-5 py-3 bg-[#141414] border-b border-[#2A2A2A] flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">

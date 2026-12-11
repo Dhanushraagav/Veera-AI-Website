@@ -655,7 +655,7 @@ test('Account Contribution Normalization & Totals: refund-adjusted verified tota
   assert.ok(!serviceSrc.includes("from('profiles').select('id, email"));
   assert.ok(!accountSrc.includes('profile?.email'));
   assert.ok(accountSrc.includes('user.email'));
-  assert.ok(accountSrc.includes('Test Mode Only'));
+  assert.ok(accountSrc.includes('Test Mode'));
   assert.ok(accountSrc.includes('resolvePaymentMode'));
 });
 
@@ -698,4 +698,77 @@ test('Migration Verification: removed subscription dependencies, preserved downl
   const siteConfigSrc = fs.readFileSync(path.join(websiteRoot, 'src/config/site.ts'), 'utf8');
   assert.ok(siteConfigSrc.includes("DOWNLOAD_URL: '/downloads/Veera-AI-3.2.2-x64-setup.exe'"));
   assert.ok(siteConfigSrc.includes("VERSION: '3.2.2'"));
+});
+
+test('UI/UX Polish: Inter font, top-right toasts, redesigned Account Dashboard, full-width layout, and SupportDownloadModal', () => {
+  const indexHtml = fs.readFileSync(path.join(websiteRoot, 'index.html'), 'utf8');
+  assert.ok(indexHtml.includes('family=Inter:wght@'));
+
+  const toastSrc = fs.readFileSync(
+    path.join(websiteRoot, 'src/components/ToastContainer.tsx'),
+    'utf8'
+  );
+  assert.ok(toastSrc.includes('top-20 right-4'));
+  assert.ok(toastSrc.includes('Dismiss notification'));
+
+  const authSrc = fs.readFileSync(path.join(websiteRoot, 'src/pages/AuthPage.tsx'), 'utf8');
+  assert.ok(authSrc.includes('useToast'));
+  assert.ok(!authSrc.includes('errorMsg'));
+  assert.ok(!authSrc.includes('infoMsg'));
+  assert.ok(
+    !authSrc.includes('Sign in or create an account to return to Support Veera AI'),
+    'AuthPage must not display inline contribution redirect banner'
+  );
+  assert.ok(authSrc.includes('Please sign in to continue your contribution.'));
+
+  const supportSectionSrc = fs.readFileSync(
+    path.join(websiteRoot, 'src/sections/SupportSection.tsx'),
+    'utf8'
+  );
+  assert.ok(supportSectionSrc.includes('useToast'));
+  assert.ok(!supportSectionSrc.includes('{statusMessage &&'));
+  assert.ok(supportSectionSrc.includes('Preparing your payment...'));
+  assert.ok(supportSectionSrc.includes('Checkout cancelled. No payment was made.'));
+  assert.ok(supportSectionSrc.includes('Verifying your payment...'));
+  assert.ok(supportSectionSrc.includes('Thank you for supporting Veera AI!'));
+  assert.ok(supportSectionSrc.includes('Payment failed. Please try again.'));
+
+  const spotlightSrc = fs.readFileSync(
+    path.join(websiteRoot, 'src/components/SpotlightCard.tsx'),
+    'utf8'
+  );
+  assert.ok(spotlightSrc.includes('gap-6'));
+  assert.ok(spotlightSrc.includes('contentClassName'));
+
+  const accountSrc = fs.readFileSync(path.join(websiteRoot, 'src/pages/AccountPage.tsx'), 'utf8');
+  assert.ok(accountSrc.includes('My Account'));
+  assert.ok(accountSrc.includes('Your Contributions'));
+  assert.ok(accountSrc.includes('Total Contributed'));
+  assert.ok(accountSrc.includes('Excludes refunded amounts'));
+  assert.ok(accountSrc.includes('Free for Everyone'));
+  assert.ok(!accountSrc.includes('Authenticated Account'));
+  assert.ok(!accountSrc.includes('Verified Supporter Summary'));
+  assert.ok(accountSrc.includes('Logged out successfully.'));
+  assert.ok(accountSrc.includes('md:hidden'));
+
+  const modalSrc = fs.readFileSync(
+    path.join(websiteRoot, 'src/components/SupportDownloadModal.tsx'),
+    'utf8'
+  );
+  assert.ok(modalSrc.includes('Enjoying Veera AI?'));
+  assert.ok(modalSrc.includes('Support Veera AI'));
+  assert.ok(modalSrc.includes('Donate Later &amp; Download'));
+  assert.ok(modalSrc.includes('Contributions are completely optional. All features remain free.'));
+
+  for (const relPath of [
+    'src/components/Navbar.tsx',
+    'src/sections/Hero.tsx',
+    'src/sections/FinalDownloadSection.tsx',
+    'src/pages/DownloadPage.tsx',
+    'src/sections/Footer.tsx',
+  ]) {
+    const fileSrc = fs.readFileSync(path.join(websiteRoot, relPath), 'utf8');
+    assert.ok(fileSrc.includes('openDownloadModal'), `${relPath} must wire openDownloadModal`);
+    assert.ok(fileSrc.includes('SITE_CONFIG.DOWNLOAD_URL'), `${relPath} must preserve DOWNLOAD_URL`);
+  }
 });

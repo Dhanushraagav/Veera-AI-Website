@@ -1,9 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
-  AlertCircle,
   ArrowRight,
-  CheckCircle2,
   Clock,
   Heart,
   Loader2,
@@ -13,6 +11,7 @@ import {
 } from 'lucide-react';
 import { SpotlightCard } from '../components/SpotlightCard';
 import { useAuth } from '../context/useAuth';
+import { useToast } from '../context/toastContextDef';
 import {
   CONTRIBUTION_CHECKOUT_DISABLED_MESSAGE,
   useContributionCheckout,
@@ -36,6 +35,7 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
   standalone = false,
 }) => {
   const { user, pendingContributionAmount, setPendingContributionAmount } = useAuth();
+  const { showToast } = useToast();
   const prefersReducedMotion = useReducedMotion();
 
   const initialIsPreset =
@@ -68,6 +68,90 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
       onRouteChange('login', { contributionAmount: amountInr });
     },
   });
+
+  const lastToastKeyRef = useRef<string>('');
+
+  useEffect(() => {
+    if (phase === 'idle') {
+      lastToastKeyRef.current = '';
+      return;
+    }
+    const toastKey = `${phase}:${verificationAttempt}:${statusMessage ?? ''}`;
+    if (lastToastKeyRef.current === toastKey) return;
+    lastToastKeyRef.current = toastKey;
+
+    const toastId = 'contribution-checkout';
+    if (phase === 'creating_order') {
+      showToast({
+        id: toastId,
+        type: 'info',
+        loading: true,
+        durationMs: 0,
+        title: 'Preparing your payment...',
+      });
+    } else if (phase === 'checkout_open') {
+      showToast({
+        id: toastId,
+        type: 'info',
+        loading: true,
+        durationMs: 0,
+        title: 'Complete your payment in checkout...',
+        message:
+          paymentMode === 'test'
+            ? 'Razorpay Test Mode checkout is open.'
+            : 'Razorpay checkout is open.',
+      });
+    } else if (phase === 'verifying') {
+      showToast({
+        id: toastId,
+        type: 'info',
+        loading: true,
+        durationMs: 0,
+        title: 'Verifying your payment...',
+        message:
+          verificationAttempt > 0
+            ? `Checking confirmation (${verificationAttempt} of 8)...`
+            : undefined,
+      });
+    } else if (phase === 'cancelled') {
+      showToast({
+        id: toastId,
+        type: 'warning',
+        loading: false,
+        durationMs: 4500,
+        title: 'Checkout cancelled. No payment was made.',
+      });
+    } else if (phase === 'confirmed') {
+      showToast({
+        id: toastId,
+        type: 'success',
+        loading: false,
+        durationMs: 5000,
+        title: 'Thank you for supporting Veera AI!',
+      });
+    } else if (phase === 'pending_capture' || phase === 'delayed') {
+      showToast({
+        id: toastId,
+        type: 'warning',
+        loading: false,
+        durationMs: 8500,
+        title: 'Payment verification in progress',
+        message: statusMessage ?? undefined,
+      });
+    } else if (phase === 'failed') {
+      showToast({
+        id: toastId,
+        type: 'error',
+        loading: false,
+        durationMs: 8500,
+        title: 'Payment failed. Please try again.',
+        message:
+          statusMessage && statusMessage !== 'Payment failed. Please try again.'
+            ? statusMessage
+            : undefined,
+      });
+    }
+  }, [paymentMode, phase, showToast, statusMessage, verificationAttempt]);
 
   const amountValidation = useMemo(() => {
     if (selectedPreset === 'custom') {
@@ -116,15 +200,15 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
         standalone ? 'pt-28 pb-24' : 'py-24 sm:py-32 border-t border-[#1F1F1F]'
       } bg-[#0C0C0C] scroll-mt-20 relative`}
     >
-      <div className="max-w-4xl mx-auto px-5 sm:px-8 lg:px-12 space-y-10">
+      <div className="w-full px-5 sm:px-8 lg:px-14 xl:px-20 space-y-10">
         <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.25 }}
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          className="text-center max-w-2xl mx-auto space-y-4"
+          className="text-center max-w-3xl mx-auto space-y-4"
         >
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#141414] border border-[#333333] text-[11px] font-mono text-[#E5E5E5]">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#141414] border border-[#333333] text-xs font-medium text-[#E5E5E5]">
             <Heart className="w-3.5 h-3.5 text-[#EF4444]" />
             <span>
               {paymentMode === 'test'
@@ -147,85 +231,24 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.5, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
         >
-          <SpotlightCard className="p-7 sm:p-10 bg-[#141414] border-[#2E2E2E] space-y-7">
+          <SpotlightCard className="p-7 sm:p-10 bg-[#141414] border-[#2E2E2E]" contentClassName="gap-7">
             {!checkoutEnabled && (
               <div
                 role="status"
-                className="rounded-2xl border border-[#333333] bg-[#1C1C1C] p-4 flex items-start gap-3 text-xs sm:text-sm text-[#D4D4D4]"
+                className="rounded-2xl border border-[#333333] bg-[#1C1C1C] p-4 flex items-start gap-3 text-xs sm:text-sm text-[#D4D4D4] leading-relaxed"
               >
                 <Clock className="w-4 h-4 mt-0.5 text-[#A3A3A3] shrink-0" />
                 <span>{CONTRIBUTION_CHECKOUT_DISABLED_MESSAGE}</span>
               </div>
             )}
 
-            {/* Status Feedback Banner */}
-            {statusMessage && (
-              <div
-                role="status"
-                aria-live="polite"
-                className={`rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-                  phase === 'confirmed'
-                    ? 'bg-[#22C55E]/10 border-[#22C55E]/35 text-[#FAFAFA]'
-                    : phase === 'pending_capture' || phase === 'delayed'
-                    ? 'bg-[#F59E0B]/10 border-[#F59E0B]/35 text-[#FAFAFA]'
-                    : phase === 'failed'
-                    ? 'bg-[#EF4444]/10 border-[#EF4444]/35 text-[#FAFAFA]'
-                    : 'bg-[#1C1C1C] border-[#333333] text-[#FAFAFA]'
-                }`}
-              >
-                <div className="flex items-start gap-3">
-                  {phase === 'verifying' || phase === 'creating_order' ? (
-                    <Loader2 className="w-4 h-4 mt-0.5 text-[#E5E5E5] animate-spin shrink-0" />
-                  ) : phase === 'confirmed' ? (
-                    <CheckCircle2 className="w-4 h-4 mt-0.5 text-[#4ADE80] shrink-0" />
-                  ) : phase === 'pending_capture' || phase === 'delayed' ? (
-                    <Clock className="w-4 h-4 mt-0.5 text-[#FBBF24] shrink-0" />
-                  ) : (
-                    <AlertCircle className="w-4 h-4 mt-0.5 text-[#E5E5E5] shrink-0" />
-                  )}
-                  <div className="space-y-1 text-xs sm:text-sm">
-                    <p className="font-medium text-[#FAFAFA]">{statusMessage}</p>
-                    {phase === 'verifying' && verificationAttempt > 0 && (
-                      <p className="text-xs font-mono text-[#A3A3A3]">
-                        Confirming payment state (attempt {verificationAttempt} of 8)...
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  {(phase === 'pending_capture' || phase === 'delayed') && (
-                    <button
-                      type="button"
-                      onClick={() => void manualRefreshStatus()}
-                      disabled={isCheckoutBusy}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl silver-btn-secondary text-xs cursor-pointer disabled:opacity-50"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      <span>Refresh Status</span>
-                    </button>
-                  )}
-                  {phase === 'confirmed' && user && (
-                    <button
-                      type="button"
-                      onClick={() => onRouteChange('account')}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl silver-btn-primary text-xs cursor-pointer"
-                    >
-                      <span>View Contribution History</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
             <form onSubmit={handleSubmit} className="space-y-6" noValidate>
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-mono uppercase tracking-wider text-[#A3A3A3]">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#A3A3A3]">
                     Choose Contribution Amount (INR)
                   </span>
-                  <span className="text-[11px] font-mono text-[#737373]">
+                  <span className="text-xs text-[#737373]">
                     {paymentMode === 'test' ? 'Razorpay Test Mode' : 'Razorpay Checkout'} &bull; &#8377;{MIN_CONTRIBUTION_INR}&ndash;&#8377;{MAX_CONTRIBUTION_INR.toLocaleString('en-IN')}
                   </span>
                 </div>
@@ -243,7 +266,7 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
                         whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
                         onClick={() => handleSelectPreset(amount)}
                         aria-pressed={isSelected}
-                        className={`px-4 py-3.5 rounded-xl border text-sm font-mono font-medium transition-colors cursor-pointer disabled:opacity-50 ${
+                        className={`px-4 py-3.5 rounded-xl border text-sm font-medium tabular-nums transition-colors cursor-pointer disabled:opacity-50 ${
                           isSelected
                             ? 'bg-[#E5E5E5] border-[#FAFAFA] text-[#0C0C0C] font-semibold'
                             : 'bg-[#0C0C0C] border-[#333333] text-[#FAFAFA] hover:border-[#525252] hover:bg-[#1C1C1C]'
@@ -261,7 +284,7 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
                     whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
                     onClick={handleSelectCustom}
                     aria-pressed={selectedPreset === 'custom'}
-                    className={`px-4 py-3.5 rounded-xl border text-sm font-mono font-medium transition-colors cursor-pointer disabled:opacity-50 ${
+                    className={`px-4 py-3.5 rounded-xl border text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 ${
                       selectedPreset === 'custom'
                         ? 'bg-[#E5E5E5] border-[#FAFAFA] text-[#0C0C0C] font-semibold'
                         : 'bg-[#0C0C0C] border-[#333333] text-[#FAFAFA] hover:border-[#525252] hover:bg-[#1C1C1C]'
@@ -286,7 +309,7 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
                       Enter whole rupees (&#8377;{MIN_CONTRIBUTION_INR} to &#8377;{MAX_CONTRIBUTION_INR.toLocaleString('en-IN')})
                     </label>
                     <div className="relative">
-                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-mono text-[#A3A3A3] pointer-events-none">
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-[#A3A3A3] pointer-events-none">
                         &#8377;
                       </span>
                       <input
@@ -298,7 +321,7 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
                         value={customAmountInput}
                         onChange={(e) => handleCustomInputChange(e.target.value)}
                         aria-invalid={customAmountInput.length > 0 && !amountValidation.valid}
-                        className="w-full pl-9 pr-4 py-3 rounded-xl bg-[#0C0C0C] border border-[#333333] text-sm font-mono text-[#FAFAFA] focus:border-[#E5E5E5] focus:outline-none disabled:opacity-50"
+                        className="w-full pl-9 pr-4 py-3 rounded-xl bg-[#0C0C0C] border border-[#333333] text-sm tabular-nums text-[#FAFAFA] focus:border-[#E5E5E5] focus:outline-none disabled:opacity-50"
                       />
                     </div>
                     {!amountValidation.valid && amountValidation.error && (
@@ -311,7 +334,18 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
               </div>
 
               {/* Action Row */}
-              <div className="pt-2 space-y-4 border-t border-[#242424]">
+              <div className="pt-4 space-y-4 border-t border-[#242424]">
+                {(phase === 'pending_capture' || phase === 'delayed') && (
+                  <button
+                    type="button"
+                    onClick={() => void manualRefreshStatus()}
+                    disabled={isCheckoutBusy}
+                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl silver-btn-secondary text-xs font-medium cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>Refresh Payment Status</span>
+                  </button>
+                )}
                 <button
                   type="submit"
                   disabled={isCheckoutBusy || !checkoutEnabled || !amountValidation.valid}
@@ -357,11 +391,11 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
                   )}
                 </button>
 
-                <div className="space-y-1.5 text-center">
-                  <p className="text-xs font-mono text-[#D4D4D4]">
+                <div className="space-y-2 text-center pt-1">
+                  <p className="text-xs font-medium text-[#D4D4D4] leading-relaxed">
                     One-time contribution. No subscription. No automatic renewal.
                   </p>
-                  <p className="text-[11.5px] text-[#737373] inline-flex items-center justify-center gap-1.5">
+                  <p className="text-xs text-[#737373] inline-flex items-center justify-center gap-1.5 leading-relaxed">
                     <ShieldCheck className="w-3.5 h-3.5 text-[#A3A3A3] shrink-0" />
                     <span>
                       Contributions are completely optional and do not unlock exclusive features or additional access. All desktop features remain 100% free.

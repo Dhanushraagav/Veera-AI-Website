@@ -81,9 +81,9 @@ export const HowItWorks: React.FC = () => {
       id="how-it-works"
       className="py-24 sm:py-32 bg-[#0C0C0C] border-t border-[#1F1F1F] scroll-mt-20"
     >
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 space-y-12">
+      <div className="w-full px-5 sm:px-8 lg:px-14 xl:px-20 space-y-12">
         <div className="max-w-2xl space-y-4">
-          <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#A3A3A3] block">
+          <span className="text-xs font-medium uppercase tracking-[0.2em] text-[#A3A3A3] block">
             Workflow
           </span>
           <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[#FAFAFA] leading-[1.1]">
@@ -128,7 +128,7 @@ export const HowItWorks: React.FC = () => {
                     <div className="space-y-4">
                       <div className="flex items-center justify-between">
                         <span
-                          className={`text-2xl font-mono font-semibold ${
+                          className={`text-2xl font-bold tabular-nums ${
                             isSelected ? 'text-[#FAFAFA]' : 'text-[#525252]'
                           }`}
                         >
@@ -153,7 +153,7 @@ export const HowItWorks: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="pt-4 mt-5 border-t border-[#262626] flex items-center justify-between text-[11px] font-mono">
+                    <div className="pt-4 mt-5 border-t border-[#262626] flex items-center justify-between text-xs">
                       <span className={isSelected ? 'text-[#FAFAFA]' : 'text-[#737373]'}>
                         {STEP_META[idx].caption}
                       </span>
@@ -181,7 +181,7 @@ export const HowItWorks: React.FC = () => {
             <SpotlightCard className="p-6 sm:p-8 bg-[#141414]">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
                 <div className="lg:col-span-5 space-y-2.5">
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#A3A3A3]">
+                  <div className="text-xs font-medium uppercase tracking-wider text-[#A3A3A3]">
                     Step {step.number} &bull; {meta.caption}
                   </div>
                   <h3 className="text-xl sm:text-2xl font-semibold text-[#FAFAFA]">

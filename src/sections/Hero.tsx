@@ -7,12 +7,14 @@ import { HeroBackdropCanvas } from '../components/HeroBackdropCanvas';
 import { MagneticLink } from '../components/MagneticButton';
 import { LiveHudStage } from '../components/LiveHudStage';
 import { SilverMonogram3D } from '../components/SilverMonogram3D';
+import { useDownloadModal } from '../context/downloadModalContextDef';
 
 gsap.registerPlugin(ScrollTrigger);
 
 const HERO_CHARS = ['V', 'E', 'E', 'R', 'A', ' ', 'A', 'I'];
 
 export const Hero: React.FC = () => {
+  const { openDownloadModal } = useDownloadModal();
   const sectionRef = useRef<HTMLElement>(null);
   const stageTiltRef = useRef<HTMLDivElement>(null);
   const heroSpotlightRef = useRef<HTMLDivElement>(null);
@@ -168,7 +170,7 @@ export const Hero: React.FC = () => {
           {/* v3.2.2 Release Pill */}
           <div
             data-hero-fade
-            className="mb-4 inline-flex flex-wrap items-center justify-center gap-2 px-3 py-1 rounded-full bg-[#141414] border border-[#333333] text-[11px] font-mono text-[#A3A3A3]"
+            className="mb-4 inline-flex flex-wrap items-center justify-center gap-2 px-3.5 py-1 rounded-full bg-[#141414] border border-[#333333] text-xs font-medium text-[#A3A3A3]"
           >
             <span className="text-[#FAFAFA] font-semibold">v{SITE_CONFIG.VERSION} Released</span>
             <span className="text-[#525252]" aria-hidden="true">&bull;</span>
@@ -232,11 +234,18 @@ export const Hero: React.FC = () => {
               download={SITE_CONFIG.INSTALLER_FILENAME}
               rel="noopener noreferrer"
               data-cursor="download"
+              onClick={(e) => {
+                e.preventDefault();
+                openDownloadModal({
+                  url: SITE_CONFIG.DOWNLOAD_URL,
+                  filename: SITE_CONFIG.INSTALLER_FILENAME,
+                });
+              }}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl silver-btn-primary text-sm cursor-pointer"
             >
               <Download className="w-4 h-4 text-[#0C0C0C]" />
               <span>{SITE_CONFIG.PRIMARY_CTA}</span>
-              <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#0C0C0C]/10 text-[#0C0C0C]">
+              <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-[#0C0C0C]/10 text-[#0C0C0C]">
                 v{SITE_CONFIG.VERSION}
               </span>
             </MagneticLink>
@@ -252,7 +261,7 @@ export const Hero: React.FC = () => {
 
           <div
             data-hero-fade
-            className="mt-6 text-[11px] font-mono text-[#737373] tracking-wide"
+            className="mt-6 text-xs text-[#737373] tracking-wide"
           >
             {SITE_CONFIG.SUPPORTED_PLATFORM} &bull; {SITE_CONFIG.ARCHITECTURE} &bull;{' '}
             {SITE_CONFIG.INSTALLER_SIZE}

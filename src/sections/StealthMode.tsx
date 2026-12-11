@@ -100,11 +100,11 @@ export const StealthMode: React.FC = () => {
       id="stealth-mode"
       className="py-24 sm:py-32 bg-[#0C0C0C] border-t border-[#1F1F1F] scroll-mt-20"
     >
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 space-y-12">
+      <div className="w-full px-5 sm:px-8 lg:px-14 xl:px-20 space-y-12">
         {/* Heading Row */}
         <div data-stealth-reveal className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-2xl space-y-4">
-            <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#A3A3A3] block">
+            <span className="text-xs font-medium uppercase tracking-[0.2em] text-[#A3A3A3] block">
               Display Exclusion Storytelling
             </span>
             <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[#FAFAFA] leading-[1.1]">
@@ -124,7 +124,7 @@ export const StealthMode: React.FC = () => {
           <button
             type="button"
             onClick={() => setHudVisibleToYou((v) => !v)}
-            className="self-start lg:self-auto inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#141414] border border-[#333333] hover:border-[#525252] text-xs font-mono text-[#FAFAFA] transition-colors cursor-pointer shrink-0"
+            className="self-start lg:self-auto inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#141414] border border-[#333333] hover:border-[#525252] text-xs font-medium text-[#FAFAFA] transition-colors cursor-pointer shrink-0"
           >
             <span className="px-1.5 py-0.5 rounded bg-[#0C0C0C] border border-[#333333] text-[#E5E5E5]">
               Ctrl + D
@@ -155,7 +155,7 @@ export const StealthMode: React.FC = () => {
                         : 'bg-[#121212] border-[#262626] opacity-75 hover:opacity-100 hover:border-[#3A3A3A]'
                     }`}
                   >
-                    <div className="flex items-center justify-between text-[11px] font-mono mb-2.5">
+                    <div className="flex items-center justify-between text-xs mb-2.5">
                       <span className={isSelected ? 'text-[#FAFAFA]' : 'text-[#737373]'}>
                         {chapter.step} / {chapter.label.toUpperCase()}
                       </span>
@@ -181,8 +181,12 @@ export const StealthMode: React.FC = () => {
               }`}
             >
               {(activeView === 'split' || activeView === 'user') && (
-                <SpotlightCard data-cursor="demo" className="overflow-hidden transition-all duration-300">
-                  <div className="px-4 py-3 bg-[#141414] border-b border-[#2A2A2A] flex items-center justify-between gap-2 text-xs font-mono">
+                <SpotlightCard
+                  data-cursor="demo"
+                  className="overflow-hidden transition-all duration-300"
+                  contentClassName="gap-0"
+                >
+                  <div className="px-4 py-3 bg-[#141414] border-b border-[#2A2A2A] flex items-center justify-between gap-2 text-xs">
                     <span className="flex items-center gap-2 text-[#FAFAFA]">
                       <Monitor className="w-3.5 h-3.5 text-[#E5E5E5]" />
                       <span>Physical Monitor</span>
@@ -219,7 +223,7 @@ export const StealthMode: React.FC = () => {
                       </div>
                     )}
 
-                    <div className="flex items-center gap-2 text-[11px] font-mono text-[#A3A3A3]">
+                    <div className="flex items-center gap-2 text-xs text-[#A3A3A3]">
                       <CheckCircle2 className="w-3.5 h-3.5 text-[#22C55E] shrink-0" />
                       <span>Direct overlay visible strictly to operator</span>
                     </div>
@@ -228,8 +232,12 @@ export const StealthMode: React.FC = () => {
               )}
 
               {(activeView === 'split' || activeView === 'interviewer') && (
-                <SpotlightCard data-cursor="demo" className="overflow-hidden transition-all duration-300">
-                  <div className="px-4 py-3 bg-[#141414] border-b border-[#2A2A2A] flex items-center justify-between gap-2 text-xs font-mono">
+                <SpotlightCard
+                  data-cursor="demo"
+                  className="overflow-hidden transition-all duration-300"
+                  contentClassName="gap-0"
+                >
+                  <div className="px-4 py-3 bg-[#141414] border-b border-[#2A2A2A] flex items-center justify-between gap-2 text-xs">
                     <span className="flex items-center gap-2 text-[#FAFAFA]">
                       <Video className="w-3.5 h-3.5 text-[#E5E5E5]" />
                       <span>Shared Stream</span>
@@ -258,7 +266,7 @@ export const StealthMode: React.FC = () => {
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-2 text-[11px] font-mono text-[#A3A3A3]">
+                    <div className="flex items-center gap-2 text-xs text-[#A3A3A3]">
                       <CheckCircle2 className="w-3.5 h-3.5 text-[#22C55E] shrink-0" />
                       <span>Zoom, Microsoft Teams &amp; Google Meet verified</span>
                     </div>

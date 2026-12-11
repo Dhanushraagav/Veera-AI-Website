@@ -2,15 +2,17 @@ import React from 'react';
 import { ArrowUpRight, Download } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
 import { BrandMark } from '../components/BrandMark';
+import { useDownloadModal } from '../context/downloadModalContextDef';
 
 interface FooterProps {
   onRouteChange?: (route: 'home' | 'download') => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({ onRouteChange }) => {
+  const { openDownloadModal } = useDownloadModal();
   return (
     <footer className="border-t border-[#1F1F1F] bg-[#0C0C0C] py-14 text-xs text-[#A3A3A3]">
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 space-y-12">
+      <div className="w-full px-5 sm:px-8 lg:px-14 xl:px-20 space-y-12">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
           {/* Brand summary */}
           <div className="md:col-span-6 space-y-4">
@@ -18,14 +20,14 @@ export const Footer: React.FC<FooterProps> = ({ onRouteChange }) => {
             <p className="text-xs text-[#A3A3A3] max-w-sm leading-relaxed">
               Native Windows 10/11 desktop interview assistant featuring live speech transcription, visual screenshot problem solving, resume grounding, and direct BYOK API control.
             </p>
-            <div className="text-[11px] font-mono text-[#737373]">
+            <div className="text-xs text-[#737373]">
               {SITE_CONFIG.ARCHITECTURE} &bull; Zero Cloud Relay
             </div>
           </div>
 
           {/* Product Navigation */}
           <div className="md:col-span-3 space-y-3">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[#FAFAFA]">
+            <div className="text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]">
               Product
             </div>
             <ul className="space-y-2 text-xs">
@@ -74,16 +76,23 @@ export const Footer: React.FC<FooterProps> = ({ onRouteChange }) => {
 
           {/* Release Info */}
           <div className="md:col-span-3 space-y-3">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[#FAFAFA]">
+            <div className="text-xs font-semibold uppercase tracking-wider text-[#FAFAFA]">
               Release
             </div>
-            <ul className="space-y-2.5 text-xs font-mono">
+            <ul className="space-y-2.5 text-xs">
               <li>
                 <a
                   href={SITE_CONFIG.DOWNLOAD_URL}
                   download={SITE_CONFIG.INSTALLER_FILENAME}
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-[#FAFAFA] hover:underline"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    openDownloadModal({
+                      url: SITE_CONFIG.DOWNLOAD_URL,
+                      filename: SITE_CONFIG.INSTALLER_FILENAME,
+                    });
+                  }}
+                  className="inline-flex items-center gap-1.5 font-mono text-[#FAFAFA] hover:underline"
                 >
                   <Download className="w-3.5 h-3.5 text-[#E5E5E5]" />
                   <span>{SITE_CONFIG.INSTALLER_FILENAME}</span>
@@ -107,7 +116,7 @@ export const Footer: React.FC<FooterProps> = ({ onRouteChange }) => {
         </div>
 
         {/* Bottom bar */}
-        <div className="pt-8 border-t border-[#1C1C1C] flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] font-mono text-[#737373]">
+        <div className="pt-8 border-t border-[#1C1C1C] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#737373]">
           <span>&copy; 2026 {SITE_CONFIG.FULL_NAME}. Local client-to-API desktop application.</span>
           <span>
             v{SITE_CONFIG.VERSION} &bull; Windows x64

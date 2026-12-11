@@ -68,9 +68,9 @@ export const PrivacySection: React.FC = () => {
       id="privacy"
       className="py-24 sm:py-32 bg-[#0C0C0C] border-t border-[#1F1F1F] scroll-mt-20"
     >
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 space-y-12">
+      <div className="w-full px-5 sm:px-8 lg:px-14 xl:px-20 space-y-12">
         <div data-privacy-card className="max-w-2xl space-y-4">
-          <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#A3A3A3] block">
+          <span className="text-xs font-medium uppercase tracking-[0.2em] text-[#A3A3A3] block">
             Privacy &amp; Architecture
           </span>
           <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[#FAFAFA] leading-[1.1]">
@@ -85,7 +85,7 @@ export const PrivacySection: React.FC = () => {
 
         {/* Direct Socket Path Visual with Animated Conduit Beam */}
         <SpotlightCard data-privacy-card className="p-6 sm:p-7 bg-[#141414]">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-xs">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
             <div className="flex items-center gap-3 p-4 rounded-xl bg-[#0C0C0C] border border-[#2E2E2E] w-full sm:w-auto">
               <div className="w-9 h-9 rounded-lg bg-[#1C1C1C] border border-[#333333] flex items-center justify-center text-[#E5E5E5]">
                 <HardDrive className="w-4 h-4" />
@@ -132,7 +132,7 @@ export const PrivacySection: React.FC = () => {
                     <div className="w-9 h-9 rounded-lg bg-[#1C1C1C] border border-[#333333] flex items-center justify-center text-[#E5E5E5]">
                       <Icon className="w-4 h-4" />
                     </div>
-                    <span className="text-[10px] font-mono px-2.5 py-0.5 rounded bg-[#0C0C0C] border border-[#2E2E2E] text-[#A3A3A3]">
+                    <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-[#0C0C0C] border border-[#2E2E2E] text-[#A3A3A3]">
                       {item.badge}
                     </span>
                   </div>

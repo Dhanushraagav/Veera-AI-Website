@@ -3,6 +3,7 @@ import { cn } from '../utils/cn';
 
 interface SpotlightCardProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
+  contentClassName?: string;
 }
 
 /**
@@ -12,6 +13,7 @@ interface SpotlightCardProps extends React.HTMLAttributes<HTMLDivElement> {
 export const SpotlightCard: React.FC<SpotlightCardProps> = ({
   children,
   className,
+  contentClassName,
   onPointerMove,
   onPointerLeave,
   ...rest
@@ -41,7 +43,9 @@ export const SpotlightCard: React.FC<SpotlightCardProps> = ({
       className={cn('carbon-card spotlight-surface rounded-2xl', className)}
       {...rest}
     >
-      <div className="relative z-10 h-full flex flex-col justify-between">{children}</div>
+      <div className={cn('relative z-10 h-full flex flex-col justify-between gap-6', contentClassName)}>
+        {children}
+      </div>
     </div>
   );
 };

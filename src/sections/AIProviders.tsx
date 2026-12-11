@@ -63,9 +63,9 @@ export const AIProviders: React.FC = () => {
       id="providers"
       className="py-24 sm:py-32 bg-[#0C0C0C] border-t border-[#1F1F1F] scroll-mt-20"
     >
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 space-y-12">
+      <div className="w-full px-5 sm:px-8 lg:px-14 xl:px-20 space-y-12">
         <div data-provider-reveal className="max-w-2xl space-y-4">
-          <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#A3A3A3] block">
+          <span className="text-xs font-medium uppercase tracking-[0.2em] text-[#A3A3A3] block">
             BYOK Network Architecture
           </span>
           <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[#FAFAFA] leading-[1.1]">
@@ -112,7 +112,7 @@ export const AIProviders: React.FC = () => {
                     }`}
                   >
                     <div className="text-xs font-semibold truncate">{p.name}</div>
-                    <div className="text-[10px] font-mono text-[#737373] truncate mt-0.5">
+                    <div className="text-xs text-[#737373] truncate mt-0.5">
                       {p.capabilities[0]}
                     </div>
                   </button>
@@ -125,7 +125,7 @@ export const AIProviders: React.FC = () => {
           <div data-provider-reveal className="lg:col-span-5 flex">
             <SpotlightCard className="p-6 sm:p-7 w-full bg-[#141414]">
               <div className="space-y-4">
-                <div className="flex items-center justify-between text-xs font-mono">
+                <div className="flex items-center justify-between text-xs">
                   <span className="flex items-center gap-2 text-[#FAFAFA] font-medium">
                     <Shuffle className="w-3.5 h-3.5 text-[#E5E5E5]" />
                     <span>{selected.name}</span>
@@ -143,7 +143,7 @@ export const AIProviders: React.FC = () => {
                   {selected.capabilities.map((cap) => (
                     <span
                       key={cap}
-                      className="text-[10px] font-mono px-2.5 py-0.5 rounded bg-[#0C0C0C] border border-[#282828] text-[#D4D4D4]"
+                      className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#0C0C0C] border border-[#282828] text-[#D4D4D4]"
                     >
                       {cap}
                     </span>
@@ -190,7 +190,7 @@ export const AIProviders: React.FC = () => {
                 </button>
               </div>
 
-              <div className="pt-4 mt-5 border-t border-[#262626] flex items-center gap-2 text-[11px] font-mono text-[#A3A3A3]">
+              <div className="pt-4 mt-5 border-t border-[#262626] flex items-center gap-2 text-xs text-[#A3A3A3]">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#22C55E] shrink-0" />
                 <span>Direct client-to-API TLS calls — zero proxy servers</span>
               </div>

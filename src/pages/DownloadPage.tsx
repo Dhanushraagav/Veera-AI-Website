@@ -5,22 +5,24 @@ import { SITE_CONFIG } from '../config/site';
 import { BrandMark } from '../components/BrandMark';
 import { SpotlightCard } from '../components/SpotlightCard';
 import { MagneticLink } from '../components/MagneticButton';
+import { useDownloadModal } from '../context/downloadModalContextDef';
 
 interface DownloadPageProps {
   onBackToHome: () => void;
 }
 
 export const DownloadPage: React.FC<DownloadPageProps> = ({ onBackToHome }) => {
+  const { openDownloadModal } = useDownloadModal();
   const prefersReducedMotion = useReducedMotion();
 
   return (
-    <div className="min-h-screen pt-28 pb-24 px-5 sm:px-8 bg-[#0C0C0C]">
-      <div className="max-w-4xl mx-auto space-y-10">
+    <div className="min-h-screen pt-28 pb-24 px-5 sm:px-8 lg:px-14 xl:px-20 bg-[#0C0C0C]">
+      <div className="w-full space-y-10">
         {/* Back Link */}
         <button
           type="button"
           onClick={onBackToHome}
-          className="inline-flex items-center gap-2 text-xs font-mono text-[#A3A3A3] hover:text-[#FAFAFA] transition-colors cursor-pointer group"
+          className="inline-flex items-center gap-2 text-sm text-[#A3A3A3] hover:text-[#FAFAFA] transition-colors cursor-pointer group"
         >
           <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
           <span>Back to Overview</span>
@@ -32,11 +34,11 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onBackToHome }) => {
             <BrandMark size="lg" showWordmark={false} />
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#141414] border border-[#333333] text-[11px] font-mono text-[#A3A3A3]">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#141414] border border-[#333333] text-xs font-medium text-[#A3A3A3]">
               <Monitor className="w-3.5 h-3.5 text-[#E5E5E5]" />
               <span>Official Windows Release &bull; v{SITE_CONFIG.VERSION}</span>
             </div>
-            <div className="inline-flex items-center px-3 py-1 rounded-full bg-[#1C1C1C] border border-[#333333] text-[11px] font-mono text-[#E5E5E5]">
+            <div className="inline-flex items-center px-3.5 py-1 rounded-full bg-[#1C1C1C] border border-[#333333] text-xs font-medium text-[#E5E5E5]">
               Manual Installation Required
             </div>
           </div>
@@ -55,26 +57,26 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onBackToHome }) => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35 }}
         >
-          <SpotlightCard className="max-w-xl mx-auto p-6 sm:p-8 bg-[#141414]">
+          <SpotlightCard className="max-w-2xl mx-auto p-6 sm:p-8 bg-[#141414]">
             <div className="flex items-center justify-between pb-5 border-b border-[#262626]">
               <div>
                 <div className="text-base font-semibold text-[#FAFAFA] flex items-center gap-2">
                   <span>{SITE_CONFIG.FULL_NAME} Desktop</span>
                   <span className="w-2 h-2 rounded-full bg-[#22C55E]" />
                 </div>
-                <div className="text-xs text-[#A3A3A3] font-mono mt-0.5">
+                <div className="text-xs text-[#A3A3A3] mt-0.5">
                   {SITE_CONFIG.ARCHITECTURE}
                 </div>
               </div>
-              <span className="px-3 py-1 rounded-lg bg-[#1C1C1C] border border-[#333333] text-xs font-mono text-[#FAFAFA] font-medium">
+              <span className="px-3 py-1 rounded-lg bg-[#1C1C1C] border border-[#333333] text-xs text-[#FAFAFA] font-medium">
                 v{SITE_CONFIG.VERSION}
               </span>
             </div>
 
-            <div className="py-5 space-y-3 font-mono text-xs">
+            <div className="py-5 space-y-3 text-sm">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[#737373]">Package</span>
-                <span className="text-[#FAFAFA] font-medium truncate">
+                <span className="text-[#FAFAFA] font-mono text-xs font-medium truncate">
                   {SITE_CONFIG.INSTALLER_FILENAME}
                 </span>
               </div>
@@ -88,7 +90,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onBackToHome }) => {
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[#737373]">Overlay Hotkey</span>
-                <kbd className="px-2 py-0.5 rounded bg-[#0C0C0C] border border-[#333333] text-[#E5E5E5]">
+                <kbd className="px-2 py-0.5 rounded bg-[#0C0C0C] border border-[#333333] font-mono text-xs text-[#E5E5E5]">
                   Ctrl + D
                 </kbd>
               </div>
@@ -106,6 +108,13 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onBackToHome }) => {
               href={SITE_CONFIG.DOWNLOAD_URL}
               download={SITE_CONFIG.INSTALLER_FILENAME}
               rel="noopener noreferrer"
+              onClick={(e) => {
+                e.preventDefault();
+                openDownloadModal({
+                  url: SITE_CONFIG.DOWNLOAD_URL,
+                  filename: SITE_CONFIG.INSTALLER_FILENAME,
+                });
+              }}
               className="w-full py-3.5 px-6 rounded-xl silver-btn-primary text-sm inline-flex items-center justify-center gap-2.5 cursor-pointer"
             >
               <Download className="w-4 h-4 text-[#0C0C0C]" />
@@ -114,21 +123,21 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onBackToHome }) => {
 
             {/* Quick Start */}
             <div className="mt-6 pt-5 border-t border-[#262626] space-y-3">
-              <div className="text-[11px] font-mono uppercase tracking-wider text-[#A3A3A3]">
+              <div className="text-xs font-semibold uppercase tracking-wider text-[#A3A3A3]">
                 Quick Start
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs font-mono">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                 <div className="p-3 rounded-lg bg-[#0C0C0C] border border-[#262626] space-y-1">
                   <span className="text-[#FAFAFA] font-medium block">01. Install</span>
-                  <span className="text-[#737373] text-[10.5px]">Run standalone setup</span>
+                  <span className="text-[#737373] text-xs">Run standalone setup</span>
                 </div>
                 <div className="p-3 rounded-lg bg-[#0C0C0C] border border-[#262626] space-y-1">
                   <span className="text-[#FAFAFA] font-medium block">02. Add Keys</span>
-                  <span className="text-[#737373] text-[10.5px]">Configure BYOK in Settings</span>
+                  <span className="text-[#737373] text-xs">Configure BYOK in Settings</span>
                 </div>
                 <div className="p-3 rounded-lg bg-[#0C0C0C] border border-[#262626] space-y-1">
                   <span className="text-[#FAFAFA] font-medium block">03. Ctrl + D</span>
-                  <span className="text-[#737373] text-[10.5px]">Toggle cloaked HUD</span>
+                  <span className="text-[#737373] text-xs">Toggle cloaked HUD</span>
                 </div>
               </div>
             </div>

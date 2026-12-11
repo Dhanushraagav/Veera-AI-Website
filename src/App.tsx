@@ -18,6 +18,10 @@ import { AuthPage } from './pages/AuthPage';
 import { AccountPage } from './pages/AccountPage';
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './context/useAuth';
+import { ToastProvider } from './context/ToastContext';
+import { DownloadModalProvider } from './context/DownloadModalContext';
+import { ToastContainer } from './components/ToastContainer';
+import { SupportDownloadModal } from './components/SupportDownloadModal';
 import type { WebsiteRoute } from './types/contribution';
 
 const ROUTE_TO_PATH: Record<WebsiteRoute, string> = {
@@ -84,50 +88,56 @@ const AppShell: React.FC = () => {
   const effectiveRoute: WebsiteRoute = isRecoveryMode ? 'reset-password' : activeRoute;
 
   return (
-    <div className="min-h-screen bg-[#0C0C0C] text-[#FAFAFA] selection:bg-[#E5E5E5]/20 selection:text-[#FAFAFA] flex flex-col font-sans">
-      <ScrollProgressBar />
-      <CustomCursor />
+    <DownloadModalProvider onNavigateSupport={() => handleRouteChange('support')}>
+      <div className="min-h-screen w-full overflow-x-hidden bg-[#0C0C0C] text-[#FAFAFA] selection:bg-[#E5E5E5]/20 selection:text-[#FAFAFA] flex flex-col font-sans">
+        <ScrollProgressBar />
+        <CustomCursor />
 
-      <Navbar activeRoute={effectiveRoute} onRouteChange={handleRouteChange} />
+        <Navbar activeRoute={effectiveRoute} onRouteChange={handleRouteChange} />
 
-      <main className="flex-grow">
-        {effectiveRoute === 'download' ? (
-          <DownloadPage onBackToHome={() => handleRouteChange('home')} />
-        ) : effectiveRoute === 'support' ? (
-          <SupportSection standalone onRouteChange={handleRouteChange} />
-        ) : effectiveRoute === 'account' ? (
-          <AccountPage onRouteChange={handleRouteChange} />
-        ) : effectiveRoute === 'login' ||
-          effectiveRoute === 'signup' ||
-          effectiveRoute === 'forgot-password' ||
-          effectiveRoute === 'reset-password' ? (
-          <AuthPage mode={effectiveRoute} onRouteChange={handleRouteChange} />
-        ) : (
-          <>
-            <Hero />
-            <Features />
-            <StealthMode />
-            <HowItWorks />
-            <AIProviders />
-            <DesktopFirst />
-            <PrivacySection />
-            <SupportSection onRouteChange={handleRouteChange} />
-            <FAQ />
-            <FinalDownloadSection onRouteChange={handleRouteChange} />
-          </>
-        )}
-      </main>
+        <main className="flex-grow w-full">
+          {effectiveRoute === 'download' ? (
+            <DownloadPage onBackToHome={() => handleRouteChange('home')} />
+          ) : effectiveRoute === 'support' ? (
+            <SupportSection standalone onRouteChange={handleRouteChange} />
+          ) : effectiveRoute === 'account' ? (
+            <AccountPage onRouteChange={handleRouteChange} />
+          ) : effectiveRoute === 'login' ||
+            effectiveRoute === 'signup' ||
+            effectiveRoute === 'forgot-password' ||
+            effectiveRoute === 'reset-password' ? (
+            <AuthPage mode={effectiveRoute} onRouteChange={handleRouteChange} />
+          ) : (
+            <>
+              <Hero />
+              <Features />
+              <StealthMode />
+              <HowItWorks />
+              <AIProviders />
+              <DesktopFirst />
+              <PrivacySection />
+              <SupportSection onRouteChange={handleRouteChange} />
+              <FAQ />
+              <FinalDownloadSection onRouteChange={handleRouteChange} />
+            </>
+          )}
+        </main>
 
-      <Footer onRouteChange={handleRouteChange} />
-    </div>
+        <Footer onRouteChange={handleRouteChange} />
+        <SupportDownloadModal />
+        <ToastContainer />
+      </div>
+    </DownloadModalProvider>
   );
 };
 
 export const App: React.FC = () => {
   return (
-    <AuthProvider>
-      <AppShell />
-    </AuthProvider>
+    <ToastProvider>
+      <AuthProvider>
+        <AppShell />
+      </AuthProvider>
+    </ToastProvider>
   );
 };
 

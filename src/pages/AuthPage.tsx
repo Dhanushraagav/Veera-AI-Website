@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
-  CheckCircle2,
   Eye,
   EyeOff,
   KeyRound,
@@ -14,6 +13,7 @@ import {
 } from 'lucide-react';
 import { SpotlightCard } from '../components/SpotlightCard';
 import { useAuth } from '../context/useAuth';
+import { useToast } from '../context/toastContextDef';
 import type { WebsiteRoute } from '../types/contribution';
 
 interface AuthPageProps {
@@ -44,65 +44,110 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode, onRouteChange }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const { showToast } = useToast();
+  const contributionNoticeShownRef = useRef(false);
 
   const effectiveMode = isRecoveryMode ? 'reset-password' : mode;
 
+  useEffect(() => {
+    if (
+      pendingContributionAmount &&
+      !user &&
+      (effectiveMode === 'login' || effectiveMode === 'signup')
+    ) {
+      if (!contributionNoticeShownRef.current) {
+        contributionNoticeShownRef.current = true;
+        showToast({
+          id: 'contribution-auth-required',
+          type: 'info',
+          title: 'Please sign in to continue your contribution.',
+        });
+      }
+    } else {
+      contributionNoticeShownRef.current = false;
+    }
+  }, [effectiveMode, pendingContributionAmount, showToast, user]);
+
   const handleModeSwitch = (nextMode: 'login' | 'signup' | 'forgot-password') => {
-    setErrorMsg(null);
-    setInfoMsg(null);
     clearRecoveryMode();
     onRouteChange(nextMode);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMsg(null);
-    setInfoMsg(null);
 
     if (!isConfigured) {
-      setErrorMsg(configError ?? 'Authentication service is not configured.');
+      showToast({
+        type: 'error',
+        title: 'Authentication unavailable',
+        message: configError ?? 'Authentication service is not configured.',
+      });
       return;
     }
 
     if (effectiveMode === 'forgot-password') {
       if (!EMAIL_PATTERN.test(email.trim())) {
-        setErrorMsg('Please enter a valid email address.');
+        showToast({
+          type: 'error',
+          title: 'Invalid email address',
+          message: 'Please enter a valid email address.',
+        });
         return;
       }
       setSubmitting(true);
       const res = await resetPasswordRequest(email);
       setSubmitting(false);
       if (!res.ok) {
-        setErrorMsg(res.error ?? 'Unable to send password reset email.');
+        showToast({
+          type: 'error',
+          title: 'Could not send reset email',
+          message: res.error ?? 'Unable to send password reset email.',
+        });
         return;
       }
-      setInfoMsg(
-        'If an account exists for that email, a password reset link has been sent. Open the link in your inbox to set a new password.'
-      );
+      showToast({
+        type: 'success',
+        title: 'Password reset link sent',
+        message:
+          'If an account exists for that email, check your inbox and open the link to set a new password.',
+      });
       return;
     }
 
     if (effectiveMode === 'reset-password') {
       if (password.length < 8) {
-        setErrorMsg('New password must be at least 8 characters long.');
+        showToast({
+          type: 'error',
+          title: 'Password too short',
+          message: 'New password must be at least 8 characters long.',
+        });
         return;
       }
       if (password !== confirmPassword) {
-        setErrorMsg('Passwords do not match.');
+        showToast({
+          type: 'error',
+          title: 'Passwords do not match',
+          message: 'Please make sure both password fields match.',
+        });
         return;
       }
       setSubmitting(true);
       const res = await updatePassword(password);
       setSubmitting(false);
       if (!res.ok) {
-        setErrorMsg(
-          res.error ?? 'Reset link expired or invalid. Request a new password reset link.'
-        );
+        showToast({
+          type: 'error',
+          title: 'Password reset failed',
+          message:
+            res.error ?? 'Reset link expired or invalid. Request a new password reset link.',
+        });
         return;
       }
-      setInfoMsg('Password updated cleanly. You can now access your account.');
+      showToast({
+        type: 'success',
+        title: 'Password updated',
+        message: 'Your password has been updated. You can now access your account.',
+      });
       setPassword('');
       setConfirmPassword('');
       onRouteChange(pendingContributionAmount ? 'support' : 'account');
@@ -110,34 +155,59 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode, onRouteChange }) => {
     }
 
     if (!EMAIL_PATTERN.test(email.trim())) {
-      setErrorMsg('Please enter a valid email address.');
+      showToast({
+        type: 'error',
+        title: 'Invalid email address',
+        message: 'Please enter a valid email address.',
+      });
       return;
     }
     if (password.length < 8) {
-      setErrorMsg('Password must be at least 8 characters long.');
+      showToast({
+        type: 'error',
+        title: 'Password too short',
+        message: 'Password must be at least 8 characters long.',
+      });
       return;
     }
 
     if (effectiveMode === 'signup') {
       if (password !== confirmPassword) {
-        setErrorMsg('Passwords do not match.');
+        showToast({
+          type: 'error',
+          title: 'Passwords do not match',
+          message: 'Please make sure both password fields match.',
+        });
         return;
       }
       setSubmitting(true);
       const res = await signUp({ email, password, fullName });
       setSubmitting(false);
       if (!res.ok) {
-        setErrorMsg(res.error ?? 'Unable to create account.');
+        showToast({
+          type: 'error',
+          title: 'Sign up failed',
+          message: res.error ?? 'Unable to create account.',
+        });
         return;
       }
       if (res.needsEmailVerification) {
-        setInfoMsg(
-          'Account created. Check your inbox and click the verification link before signing in.'
-        );
+        showToast({
+          type: 'info',
+          title: 'Verify your email address',
+          message:
+            'Account created. Check your inbox and click the verification link before signing in.',
+          durationMs: 7000,
+        });
         setPassword('');
         setConfirmPassword('');
         return;
       }
+      showToast({
+        type: 'success',
+        title: 'Account created',
+        message: 'Welcome to Veera AI.',
+      });
       onRouteChange(pendingContributionAmount ? 'support' : 'account');
       return;
     }
@@ -147,9 +217,17 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode, onRouteChange }) => {
     const res = await signIn({ email, password });
     setSubmitting(false);
     if (!res.ok) {
-      setErrorMsg(res.error ?? 'Sign in failed.');
+      showToast({
+        type: 'error',
+        title: 'Sign in failed',
+        message: res.error ?? 'Invalid email or password.',
+      });
       return;
     }
+    showToast({
+      type: 'success',
+      title: 'Signed in successfully',
+    });
     onRouteChange(pendingContributionAmount ? 'support' : 'account');
   };
 
@@ -163,7 +241,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode, onRouteChange }) => {
             </div>
             <div className="space-y-1.5">
               <h1 className="text-xl font-semibold text-[#FAFAFA]">Already Signed In</h1>
-              <p className="text-xs font-mono text-[#A3A3A3] break-all">{user.email}</p>
+              <p className="text-sm text-[#A3A3A3] break-all">{user.email}</p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               {pendingContributionAmount ? (
@@ -195,15 +273,15 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode, onRouteChange }) => {
         <button
           type="button"
           onClick={() => onRouteChange('home')}
-          className="inline-flex items-center gap-2 text-xs font-mono text-[#A3A3A3] hover:text-[#FAFAFA] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 text-sm text-[#A3A3A3] hover:text-[#FAFAFA] transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Veera AI</span>
         </button>
 
-        <SpotlightCard className="p-7 sm:p-8 bg-[#141414] space-y-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#1C1C1C] border border-[#333333] text-[10.5px] font-mono text-[#E5E5E5]">
+        <SpotlightCard className="p-7 sm:p-8 bg-[#141414]" contentClassName="gap-6">
+          <div className="space-y-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1C1C1C] border border-[#333333] text-xs font-medium text-[#E5E5E5]">
               <Lock className="w-3 h-3 text-[#A3A3A3]" />
               <span>
                 {effectiveMode === 'login'
@@ -225,7 +303,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode, onRouteChange }) => {
                 ? 'Reset your password'
                 : 'Choose a new password'}
             </h1>
-            <p className="text-xs text-[#A3A3A3] leading-relaxed">
+            <p className="text-sm text-[#A3A3A3] leading-relaxed">
               {effectiveMode === 'login'
                 ? 'Access your account details and view your voluntary contribution history.'
                 : effectiveMode === 'signup'
@@ -236,44 +314,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode, onRouteChange }) => {
             </p>
           </div>
 
-          {pendingContributionAmount &&
-            (effectiveMode === 'login' || effectiveMode === 'signup') && (
-              <div className="rounded-xl bg-[#1C1C1C] border border-[#333333] px-3.5 py-2.5 text-xs text-[#D4D4D4]">
-                Sign in or create an account to return to Support Veera AI (&#8377;
-                {pendingContributionAmount.toLocaleString('en-IN')}).
-              </div>
-            )}
-
           {!isConfigured && configError && (
-            <div className="rounded-xl bg-[#F59E0B]/10 border border-[#F59E0B]/35 px-3.5 py-2.5 text-xs text-[#FAFAFA] flex items-start gap-2">
+            <div className="rounded-xl bg-[#F59E0B]/10 border border-[#F59E0B]/35 px-4 py-3 text-xs text-[#FAFAFA] flex items-start gap-2.5 leading-relaxed">
               <AlertCircle className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
               <span>{configError}</span>
             </div>
           )}
 
-          {errorMsg && (
-            <div
-              role="alert"
-              className="rounded-xl bg-[#EF4444]/10 border border-[#EF4444]/35 px-3.5 py-2.5 text-xs text-[#FAFAFA] flex items-start gap-2"
-            >
-              <AlertCircle className="w-4 h-4 text-[#EF4444] shrink-0 mt-0.5" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
-
-          {infoMsg && (
-            <div
-              role="status"
-              className="rounded-xl bg-[#22C55E]/10 border border-[#22C55E]/35 px-3.5 py-2.5 text-xs text-[#FAFAFA] flex items-start gap-2"
-            >
-              <CheckCircle2 className="w-4 h-4 text-[#22C55E] shrink-0 mt-0.5" />
-              <span>{infoMsg}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
             {effectiveMode === 'signup' && (
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <label htmlFor="auth-fullname" className="block text-xs font-medium text-[#D4D4D4]">
                   Full Name <span className="text-[#737373]">(Optional)</span>
                 </label>
@@ -289,7 +339,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode, onRouteChange }) => {
             )}
 
             {effectiveMode !== 'reset-password' && (
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <label htmlFor="auth-email" className="block text-xs font-medium text-[#D4D4D4]">
                   Email Address
                 </label>
@@ -309,7 +359,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode, onRouteChange }) => {
             )}
 
             {effectiveMode !== 'forgot-password' && (
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label htmlFor="auth-password" className="block text-xs font-medium text-[#D4D4D4]">
                     {effectiveMode === 'reset-password' ? 'New Password' : 'Password'}

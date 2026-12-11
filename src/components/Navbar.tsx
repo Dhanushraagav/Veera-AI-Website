@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Download, LogIn, Menu, User as UserIcon, X } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
 import { useAuth } from '../context/useAuth';
+import { useDownloadModal } from '../context/downloadModalContextDef';
 import type { WebsiteRoute } from '../types/contribution';
 import { BrandMark } from './BrandMark';
 
@@ -22,6 +23,7 @@ const NAV_LINKS = [
 
 export const Navbar: React.FC<NavbarProps> = ({ activeRoute, onRouteChange }) => {
   const { user } = useAuth();
+  const { openDownloadModal } = useDownloadModal();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const prefersReducedMotion = useReducedMotion();
@@ -62,7 +64,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeRoute, onRouteChange }) =>
           : 'bg-transparent py-5'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 flex items-center justify-between gap-4">
+      <div className="w-full px-5 sm:px-8 lg:px-14 xl:px-20 flex items-center justify-between gap-4">
         {/* Brand Monogram & Wordmark */}
         <button
           type="button"
@@ -151,6 +153,13 @@ export const Navbar: React.FC<NavbarProps> = ({ activeRoute, onRouteChange }) =>
             href={SITE_CONFIG.DOWNLOAD_URL}
             download={SITE_CONFIG.INSTALLER_FILENAME}
             rel="noopener noreferrer"
+            onClick={(e) => {
+              e.preventDefault();
+              openDownloadModal({
+                url: SITE_CONFIG.DOWNLOAD_URL,
+                filename: SITE_CONFIG.INSTALLER_FILENAME,
+              });
+            }}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl silver-btn-primary text-xs tracking-tight cursor-pointer"
           >
             <Download className="w-3.5 h-3.5 text-[#0C0C0C]" />
@@ -164,6 +173,13 @@ export const Navbar: React.FC<NavbarProps> = ({ activeRoute, onRouteChange }) =>
             href={SITE_CONFIG.DOWNLOAD_URL}
             download={SITE_CONFIG.INSTALLER_FILENAME}
             rel="noopener noreferrer"
+            onClick={(e) => {
+              e.preventDefault();
+              openDownloadModal({
+                url: SITE_CONFIG.DOWNLOAD_URL,
+                filename: SITE_CONFIG.INSTALLER_FILENAME,
+              });
+            }}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg silver-btn-primary text-xs cursor-pointer"
             aria-label="Download Veera for Windows"
           >
@@ -260,7 +276,14 @@ export const Navbar: React.FC<NavbarProps> = ({ activeRoute, onRouteChange }) =>
                   href={SITE_CONFIG.DOWNLOAD_URL}
                   download={SITE_CONFIG.INSTALLER_FILENAME}
                   rel="noopener noreferrer"
-                  onClick={() => setMobileMenuOpen(false)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setMobileMenuOpen(false);
+                    openDownloadModal({
+                      url: SITE_CONFIG.DOWNLOAD_URL,
+                      filename: SITE_CONFIG.INSTALLER_FILENAME,
+                    });
+                  }}
                   className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl silver-btn-primary text-xs cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5 text-[#0C0C0C]" />

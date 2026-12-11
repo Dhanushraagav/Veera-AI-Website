@@ -27,9 +27,9 @@ export const FAQ: React.FC = () => {
       id="faq"
       className="py-24 sm:py-32 bg-[#0C0C0C] border-t border-[#1F1F1F] scroll-mt-20"
     >
-      <div className="max-w-4xl mx-auto px-5 sm:px-8 space-y-10">
+      <div className="w-full px-5 sm:px-8 lg:px-14 xl:px-20 space-y-10">
         <div className="text-center space-y-4">
-          <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#A3A3A3] block">
+          <span className="text-xs font-medium uppercase tracking-[0.2em] text-[#A3A3A3] block">
             Support &amp; Details
           </span>
           <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[#FAFAFA]">
@@ -52,7 +52,7 @@ export const FAQ: React.FC = () => {
                   setSelectedCategory(category);
                   setOpenIndex(0);
                 }}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                   active
                     ? 'bg-[#E5E5E5] text-[#0C0C0C] font-semibold'
                     : 'bg-[#141414] border border-[#2E2E2E] text-[#A3A3A3] hover:text-[#FAFAFA] hover:border-[#4A4A4A]'
@@ -65,11 +65,15 @@ export const FAQ: React.FC = () => {
         </div>
 
         {/* Accordion */}
-        <div className="space-y-3">
+        <div className="max-w-4xl mx-auto space-y-4">
           {filteredFaqs.map((faq, idx) => {
             const isOpen = openIndex === idx;
             return (
-              <SpotlightCard key={faq.question} className="bg-[#141414] overflow-hidden">
+              <SpotlightCard
+                key={faq.question}
+                className="bg-[#141414] overflow-hidden"
+                contentClassName="gap-0"
+              >
                 <button
                   type="button"
                   onClick={() => setOpenIndex(isOpen ? null : idx)}
@@ -77,7 +81,7 @@ export const FAQ: React.FC = () => {
                   className="w-full p-5 text-left flex items-center justify-between gap-4 focus:outline-none cursor-pointer"
                 >
                   <div className="space-y-1">
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#737373] block">
+                    <span className="text-xs font-medium uppercase tracking-wider text-[#737373] block">
                       {faq.category}
                     </span>
                     <span className="text-sm sm:text-base font-medium text-[#FAFAFA] block">

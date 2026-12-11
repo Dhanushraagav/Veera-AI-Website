@@ -69,32 +69,32 @@ export const DesktopFirst: React.FC = () => {
       id="desktop"
       className="py-20 sm:py-24 bg-[#0C0C0C] border-t border-[#1F1F1F] scroll-mt-20"
     >
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 space-y-10">
+      <div className="w-full px-5 sm:px-8 lg:px-14 xl:px-20 space-y-10">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="max-w-xl space-y-3">
-            <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#A3A3A3] block">
+            <span className="text-xs font-medium uppercase tracking-[0.2em] text-[#A3A3A3] block">
               Native Architecture
             </span>
             <h2 className="text-2xl sm:text-4xl font-semibold tracking-tight text-[#FAFAFA]">
               Engineered specifically for Windows.
             </h2>
           </div>
-          <p className="text-xs sm:text-sm text-[#A3A3A3] max-w-md">
+          <p className="text-sm text-[#A3A3A3] max-w-md">
             Native Rust system bindings without Electron overhead or background cloud sync daemons.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {specs.map((item) => {
             const Icon = item.icon;
             return (
-              <SpotlightCard key={item.title} data-spec-card className="p-5 bg-[#141414]">
+              <SpotlightCard key={item.title} data-spec-card className="p-6 bg-[#141414]">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="w-8 h-8 rounded-lg bg-[#1C1C1C] border border-[#333333] flex items-center justify-center text-[#E5E5E5]">
                       <Icon className="w-4 h-4" />
                     </div>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#0C0C0C] border border-[#282828] text-[#A3A3A3]">
+                    <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-[#0C0C0C] border border-[#282828] text-[#A3A3A3]">
                       {item.stat}
                     </span>
                   </div>
