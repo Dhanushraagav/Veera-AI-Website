@@ -4,6 +4,7 @@ import type {
   ContributionPresetAmount,
   ContributionSummary,
   CreateContributionResponse,
+  PaymentMode,
   ProfileSummary,
   VerifyContributionRequest,
   VerifyContributionResponse,
@@ -28,7 +29,7 @@ export const CONTRIBUTION_DELAYED_MESSAGE =
 export const PROFILE_COLUMNS = 'id, full_name, created_at';
 
 export const CONTRIBUTION_COLUMNS =
-  'id, user_id, amount_paise, currency, razorpay_order_id, razorpay_payment_id, status, payment_method, amount_refunded, paid_at, created_at, updated_at';
+  'id, user_id, amount_paise, currency, razorpay_order_id, razorpay_payment_id, status, payment_method, payment_mode, amount_refunded, paid_at, created_at, updated_at';
 
 export interface AmountValidationResult {
   valid: boolean;
@@ -40,7 +41,7 @@ export interface AmountValidationResult {
 export interface CreateContributionOutcome {
   ok: boolean;
   data?: CreateContributionResponse;
-  code?: 'AUTH_REQUIRED' | 'INVALID_AMOUNT' | 'NON_TEST_MODE' | 'FUNCTION_ERROR';
+  code?: 'AUTH_REQUIRED' | 'INVALID_AMOUNT' | 'NON_TEST_MODE' | 'MODE_MISMATCH' | 'FUNCTION_ERROR';
   error?: string;
 }
 
@@ -187,6 +188,10 @@ export function validateContributionAmount(input: number | string): AmountValida
   };
 }
 
+export function normalizePaymentMode(value: unknown): PaymentMode {
+  return asString(value)?.toLowerCase() === 'live' ? 'live' : 'test';
+}
+
 export function normalizeContributionRow(row: Record<string, unknown>): ContributionSummary {
   const amountPaise = asNonNegativeInt(row.amount_paise);
   const amountRefundedPaise = Math.min(amountPaise, asNonNegativeInt(row.amount_refunded));
@@ -205,6 +210,7 @@ export function normalizeContributionRow(row: Record<string, unknown>): Contribu
     razorpayPaymentId,
     status: (asString(row.status) ?? 'created').toLowerCase(),
     paymentMethod: asString(row.payment_method),
+    paymentMode: normalizePaymentMode(row.payment_mode),
     amountRefundedPaise,
     amountRefundedInr: paiseToInr(amountRefundedPaise),
     netAmountPaise,
@@ -217,19 +223,32 @@ export function normalizeContributionRow(row: Record<string, unknown>): Contribu
   };
 }
 
+export function filterContributionsByPaymentMode(
+  contributions: ContributionSummary[],
+  paymentMode: PaymentMode
+): ContributionSummary[] {
+  return contributions.filter((item) => item.paymentMode === paymentMode);
+}
+
 /**
- * Summarizes total verified contributions net of recorded refunds.
+ * Summarizes total verified contributions net of recorded refunds for the selected payment mode.
  * Excludes pending ('created'), failed ('failed'), and fully refunded ('refunded') entries from successful counts.
  */
-export function summarizeContributions(contributions: ContributionSummary[]): {
+export function summarizeContributions(
+  contributions: ContributionSummary[],
+  paymentMode?: PaymentMode
+): {
   totalVerifiedPaise: number;
   totalVerifiedInr: number;
   successfulCount: number;
 } {
+  const scoped = paymentMode
+    ? filterContributionsByPaymentMode(contributions, paymentMode)
+    : contributions;
   let totalVerifiedPaise = 0;
   let successfulCount = 0;
 
-  for (const item of contributions) {
+  for (const item of scoped) {
     const status = item.status.toLowerCase();
     if (status === 'paid') {
       totalVerifiedPaise += item.netAmountPaise;
@@ -305,13 +324,15 @@ export function loadRazorpayCheckoutScript(): Promise<RazorpayConstructor> {
 }
 
 /**
- * Calls `create-contribution` once with the authenticated user's Bearer JWT and enforces Test Mode.
+ * Calls `create-contribution` once with the authenticated user's Bearer JWT and enforces expected payment mode.
  */
 export async function createRazorpayContributionOrder(params: {
   client: Pick<SupabaseClient, 'functions'>;
   amountPaise: number;
   accessToken: string | null | undefined;
+  expectedMode?: PaymentMode;
 }): Promise<CreateContributionOutcome> {
+  const expectedMode: PaymentMode = params.expectedMode === 'live' ? 'live' : 'test';
   const accessToken = params.accessToken?.trim();
   if (!accessToken) {
     return {
@@ -376,11 +397,18 @@ export async function createRazorpayContributionOrder(params: {
       };
     }
 
-    if (!keyId.startsWith('rzp_test_') || (mode && mode !== 'test')) {
+    const expectedKeyPrefix = ['rzp', expectedMode, ''].join('_');
+    if (
+      !keyId.startsWith(expectedKeyPrefix) ||
+      (mode ? mode !== expectedMode : expectedMode !== 'test')
+    ) {
       return {
         ok: false,
-        code: 'NON_TEST_MODE',
-        error: 'Checkout blocked: contributions are currently restricted strictly to Razorpay Test Mode.',
+        code: expectedMode === 'test' ? 'NON_TEST_MODE' : 'MODE_MISMATCH',
+        error:
+          expectedMode === 'test'
+            ? 'Checkout blocked: contributions are currently restricted strictly to Razorpay Test Mode.'
+            : 'Payment mode mismatch: Live Mode is configured, but contribution service returned non-live credentials.',
       };
     }
 
@@ -393,8 +421,12 @@ export async function createRazorpayContributionOrder(params: {
         currency,
         key_id: keyId,
         name: asString(data?.name) ?? 'Veera AI',
-        description: asString(data?.description) ?? 'Voluntary Contribution (Test Mode)',
-        mode: mode ?? 'test',
+        description:
+          asString(data?.description) ??
+          (expectedMode === 'test'
+            ? 'Voluntary Contribution (Test Mode)'
+            : 'Voluntary Contribution'),
+        mode: mode ?? expectedMode,
       },
     };
   } catch (err: unknown) {
@@ -529,6 +561,7 @@ export async function checkContributionDbStatus(params: {
   userId: string;
   contributionId?: string | null;
   orderId?: string | null;
+  paymentMode?: PaymentMode;
 }): Promise<ContributionDbCheckResult> {
   if (!params.userId) {
     return {
@@ -542,11 +575,17 @@ export async function checkContributionDbStatus(params: {
     };
   }
 
+  const targetMode: PaymentMode | null = params.paymentMode ?? null;
+
   try {
     let query = params.client
       .from('contributions')
       .select(CONTRIBUTION_COLUMNS)
       .eq('user_id', params.userId);
+
+    if (targetMode) {
+      query = query.eq('payment_mode', targetMode);
+    }
 
     if (params.contributionId) {
       query = query.eq('id', params.contributionId);
@@ -581,6 +620,17 @@ export async function checkContributionDbStatus(params: {
     }
 
     const normalized = normalizeContributionRow(data as Record<string, unknown>);
+    if (targetMode && normalized.paymentMode !== targetMode) {
+      return {
+        found: false,
+        paid: false,
+        pending: false,
+        failed: false,
+        status: null,
+        contribution: null,
+        error: `Payment mode mismatch on contribution record (${normalized.paymentMode} != ${targetMode}).`,
+      };
+    }
     const s = normalized.status.toLowerCase();
     return {
       found: true,
@@ -688,16 +738,19 @@ export async function pollContributionConfirmation(params: {
 }
 
 /**
- * Queries RLS-scoped `profiles` and `contributions` strictly for the current authenticated user.
+ * Queries RLS-scoped `profiles` and `contributions` strictly for the current authenticated user
+ * and the configured `paymentMode` (`'test'` or `'live'`).
  */
 export async function fetchAccountContributionData(
   client: Pick<SupabaseClient, 'from'>,
-  userId: string
+  userId: string,
+  paymentMode: PaymentMode = 'test'
 ): Promise<ContributionAccountData> {
   const errors: string[] = [];
   if (!userId) {
     return {
       profile: null,
+      paymentMode,
       contributions: [],
       contributionError: null,
       totalVerifiedPaise: 0,
@@ -713,6 +766,7 @@ export async function fetchAccountContributionData(
       .from('contributions')
       .select(CONTRIBUTION_COLUMNS)
       .eq('user_id', userId)
+      .eq('payment_mode', paymentMode)
       .order('created_at', { ascending: false }),
   ]);
 
@@ -728,7 +782,7 @@ export async function fetchAccountContributionData(
     };
   }
 
-  const contributions: ContributionSummary[] = [];
+  const rawContributions: ContributionSummary[] = [];
   let contributionError: string | null = null;
 
   if (contribRes.error) {
@@ -736,14 +790,16 @@ export async function fetchAccountContributionData(
     errors.push(contributionError);
   } else if (Array.isArray(contribRes.data)) {
     for (const row of contribRes.data as Record<string, unknown>[]) {
-      contributions.push(normalizeContributionRow(row));
+      rawContributions.push(normalizeContributionRow(row));
     }
   }
 
-  const summary = summarizeContributions(contributions);
+  const contributions = filterContributionsByPaymentMode(rawContributions, paymentMode);
+  const summary = summarizeContributions(contributions, paymentMode);
 
   return {
     profile,
+    paymentMode,
     contributions,
     contributionError,
     totalVerifiedPaise: summary.totalVerifiedPaise,

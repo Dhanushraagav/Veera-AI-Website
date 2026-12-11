@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { SpotlightCard } from '../components/SpotlightCard';
 import { useAuth } from '../context/useAuth';
-import { supabase } from '../lib/supabase';
+import { resolvePaymentMode, supabase } from '../lib/supabase';
 import { fetchAccountContributionData } from '../services/contributionService';
 import type { ContributionAccountData, WebsiteRoute } from '../types/contribution';
 
@@ -79,6 +79,7 @@ function formatContributionStatus(status: string): { label: string; className: s
 
 export const AccountPage: React.FC<AccountPageProps> = ({ onRouteChange }) => {
   const { user, authLoading, emailVerified, signOut } = useAuth();
+  const paymentMode = resolvePaymentMode();
 
   const [accountData, setAccountData] = useState<ContributionAccountData | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
@@ -86,17 +87,17 @@ export const AccountPage: React.FC<AccountPageProps> = ({ onRouteChange }) => {
   const loadAccountData = useCallback(async () => {
     if (!supabase || !user) return;
     setLoading(true);
-    const data = await fetchAccountContributionData(supabase, user.id);
+    const data = await fetchAccountContributionData(supabase, user.id, paymentMode);
     setAccountData(data);
     setLoading(false);
-  }, [user]);
+  }, [paymentMode, user]);
 
   useEffect(() => {
     if (!supabase || !user) {
       return;
     }
     let cancelled = false;
-    void fetchAccountContributionData(supabase, user.id).then((data) => {
+    void fetchAccountContributionData(supabase, user.id, paymentMode).then((data) => {
       if (cancelled) return;
       setAccountData(data);
       setLoading(false);
@@ -104,7 +105,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ onRouteChange }) => {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [paymentMode, user]);
 
   if (authLoading) {
     return (
@@ -291,6 +292,11 @@ export const AccountPage: React.FC<AccountPageProps> = ({ onRouteChange }) => {
                   </div>
                 </div>
               </div>
+              {paymentMode === 'test' && (
+                <span className="px-2 py-0.5 rounded-md border bg-[#F59E0B]/15 border-[#F59E0B]/35 text-[#FBBF24] text-[10.5px] font-mono shrink-0">
+                  Test Mode
+                </span>
+              )}
             </div>
 
             <dl className="grid grid-cols-2 gap-3.5">
@@ -326,8 +332,15 @@ export const AccountPage: React.FC<AccountPageProps> = ({ onRouteChange }) => {
 
         {/* Contribution History */}
         <SpotlightCard className="p-6 sm:p-7 bg-[#141414] space-y-4">
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#262626]">
-            <h2 className="text-base font-semibold text-[#FAFAFA]">Contribution History</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#262626]">
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-base font-semibold text-[#FAFAFA]">Contribution History</h2>
+              {paymentMode === 'test' && (
+                <span className="px-2 py-0.5 rounded-md border bg-[#F59E0B]/15 border-[#F59E0B]/35 text-[#FBBF24] text-[10px] font-mono">
+                  Test Mode Only
+                </span>
+              )}
+            </div>
             <span className="text-[11px] font-mono text-[#737373]">
               {contributions.length} record{contributions.length === 1 ? '' : 's'}
             </span>
@@ -367,6 +380,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ onRouteChange }) => {
                     <th className="py-2.5 pr-4">Date</th>
                     <th className="py-2.5 pr-4">Amount</th>
                     <th className="py-2.5 pr-4">Status</th>
+                    <th className="py-2.5 pr-4">Mode</th>
                     <th className="py-2.5 pr-4">Method</th>
                     <th className="py-2.5 pr-4">Refund</th>
                     <th className="py-2.5">Payment Reference</th>
@@ -388,6 +402,17 @@ export const AccountPage: React.FC<AccountPageProps> = ({ onRouteChange }) => {
                             className={`px-2 py-0.5 rounded-md border text-[10px] ${badge.className}`}
                           >
                             {badge.label}
+                          </span>
+                        </td>
+                        <td className="py-3 pr-4">
+                          <span
+                            className={`px-2 py-0.5 rounded-md border text-[10px] ${
+                              entry.paymentMode === 'test'
+                                ? 'bg-[#F59E0B]/15 border-[#F59E0B]/35 text-[#FBBF24]'
+                                : 'bg-[#22C55E]/15 border-[#22C55E]/35 text-[#4ADE80]'
+                            }`}
+                          >
+                            {entry.paymentMode === 'test' ? 'Test Mode' : 'Live'}
                           </span>
                         </td>
                         <td className="py-3 pr-4 text-[#A3A3A3] uppercase">

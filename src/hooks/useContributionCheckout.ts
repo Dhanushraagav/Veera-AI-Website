@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { resolveContributionCheckoutEnabled, supabase } from '../lib/supabase';
+import {
+  resolveContributionCheckoutEnabled,
+  resolvePaymentMode,
+  supabase,
+} from '../lib/supabase';
 import { useAuth } from '../context/useAuth';
 import {
   CONTRIBUTION_DELAYED_MESSAGE,
@@ -24,6 +28,7 @@ export const CONTRIBUTION_CHECKOUT_DISABLED_MESSAGE =
 
 export function useContributionCheckout(options: UseContributionCheckoutOptions = {}) {
   const { user, isConfigured, configError, setPendingContributionAmount } = useAuth();
+  const paymentMode = resolvePaymentMode();
   const checkoutEnabled = resolveContributionCheckoutEnabled();
   const [phase, setPhase] = useState<ContributionPhase>('idle');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -64,6 +69,7 @@ export function useContributionCheckout(options: UseContributionCheckoutOptions 
             userId,
             contributionId: target.contributionId,
             orderId: target.orderId,
+            paymentMode,
           }),
         signal: controller.signal,
         maxAttempts: 8,
@@ -96,7 +102,7 @@ export function useContributionCheckout(options: UseContributionCheckoutOptions 
         setStatusMessage(CONTRIBUTION_DELAYED_MESSAGE);
       }
     },
-    [setPendingContributionAmount]
+    [paymentMode, setPendingContributionAmount]
   );
 
   const manualRefreshStatus = useCallback(async () => {
@@ -113,6 +119,7 @@ export function useContributionCheckout(options: UseContributionCheckoutOptions 
       userId: user.id,
       contributionId: target.contributionId,
       orderId: target.orderId,
+      paymentMode,
     });
 
     busyRef.current = false;
@@ -134,7 +141,7 @@ export function useContributionCheckout(options: UseContributionCheckoutOptions 
       setPhase('delayed');
       setStatusMessage(CONTRIBUTION_DELAYED_MESSAGE);
     }
-  }, [setPendingContributionAmount, user]);
+  }, [paymentMode, setPendingContributionAmount, user]);
 
   const startContribution = useCallback(
     async (amountInrInput: number | string) => {
@@ -175,7 +182,9 @@ export function useContributionCheckout(options: UseContributionCheckoutOptions 
       busyRef.current = true;
       setPhase('creating_order');
       setStatusMessage(
-        `Creating Razorpay Test Mode order for ₹${validation.amountInr.toLocaleString('en-IN')}...`
+        paymentMode === 'test'
+          ? `Creating Razorpay Test Mode order for ₹${validation.amountInr.toLocaleString('en-IN')}...`
+          : `Creating Razorpay order for ₹${validation.amountInr.toLocaleString('en-IN')}...`
       );
 
       // Call create-contribution once; never automatically retry order creation failures.
@@ -183,6 +192,7 @@ export function useContributionCheckout(options: UseContributionCheckoutOptions 
         client: supabase,
         amountPaise: validation.amountPaise,
         accessToken: activeSession.access_token,
+        expectedMode: paymentMode,
       });
 
       if (!orderRes.ok || !orderRes.data) {
@@ -206,7 +216,11 @@ export function useContributionCheckout(options: UseContributionCheckoutOptions 
       try {
         const RazorpayCtor = await loadRazorpayCheckoutScript();
         setPhase('checkout_open');
-        setStatusMessage('Complete your one-time contribution in Razorpay Test Mode.');
+        setStatusMessage(
+          paymentMode === 'test'
+            ? 'Complete your one-time contribution in Razorpay Test Mode.'
+            : 'Complete your one-time contribution in Razorpay Checkout.'
+        );
 
         let callbackHandled = false;
         const rzp = new RazorpayCtor({
@@ -215,7 +229,11 @@ export function useContributionCheckout(options: UseContributionCheckoutOptions 
           currency: orderData.currency,
           order_id: orderData.order_id,
           name: orderData.name ?? 'Veera AI',
-          description: orderData.description ?? 'Voluntary Contribution (Test Mode)',
+          description:
+            orderData.description ??
+            (paymentMode === 'test'
+              ? 'Voluntary Contribution (Test Mode)'
+              : 'Voluntary Contribution'),
           prefill: {
             email: user.email ?? undefined,
           },
@@ -299,6 +317,7 @@ export function useContributionCheckout(options: UseContributionCheckoutOptions 
       checkoutEnabled,
       configError,
       isConfigured,
+      paymentMode,
       pollDatabaseConfirmation,
       setPendingContributionAmount,
       user,
@@ -310,6 +329,7 @@ export function useContributionCheckout(options: UseContributionCheckoutOptions 
 
   return {
     checkoutEnabled,
+    paymentMode,
     phase,
     statusMessage,
     verificationAttempt,

@@ -9,17 +9,26 @@ const __dirname = path.dirname(__filename);
 const websiteRoot = path.resolve(__dirname, '..');
 
 test('Website Config & Security: public env config rejects placeholders and exposes zero backend secrets', async () => {
-  const { resolveSupabaseEnvConfig, resolveContributionCheckoutEnabled } = await import(
-    '../src/lib/supabase.ts'
-  );
+  const { resolveSupabaseEnvConfig, resolveContributionCheckoutEnabled, resolvePaymentMode } =
+    await import('../src/lib/supabase.ts');
 
   delete process.env.VITE_SUPABASE_URL;
   delete process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
   delete process.env.VITE_SUPABASE_ANON_KEY;
   delete process.env.VITE_ENABLE_CONTRIBUTION_CHECKOUT;
+  delete process.env.VITE_PAYMENT_MODE;
   const unconfigured = resolveSupabaseEnvConfig();
   assert.equal(unconfigured.isConfigured, false);
   assert.equal(resolveContributionCheckoutEnabled(), false);
+  assert.equal(resolvePaymentMode(), 'test');
+
+  process.env.VITE_PAYMENT_MODE = 'invalid_value';
+  assert.equal(resolvePaymentMode(), 'test');
+  process.env.VITE_PAYMENT_MODE = 'live';
+  assert.equal(resolvePaymentMode(), 'live');
+  process.env.VITE_PAYMENT_MODE = 'test';
+  assert.equal(resolvePaymentMode(), 'test');
+  delete process.env.VITE_PAYMENT_MODE;
 
   process.env.VITE_ENABLE_CONTRIBUTION_CHECKOUT = 'false';
   assert.equal(resolveContributionCheckoutEnabled(), false);
@@ -181,6 +190,52 @@ test('Contribution Order Creation: requires auth token, enforces Test Mode, and 
   assert.equal(valid.data?.amount, 10000);
   assert.equal(valid.data?.currency, 'INR');
   assert.equal(valid.data?.key_id, 'rzp_test_12345');
+
+  const expectedLiveBlockedTestKey = await createRazorpayContributionOrder({
+    client: {
+      functions: {
+        invoke: async () => ({
+          data: {
+            contribution_id: 'contrib_2',
+            order_id: 'order_2',
+            amount: 10000,
+            currency: 'INR',
+            key_id: 'rzp_test_12345',
+            mode: 'test',
+          },
+          error: null,
+        }),
+      },
+    },
+    amountPaise: 10000,
+    accessToken: 'jwt-token',
+    expectedMode: 'live',
+  });
+  assert.equal(expectedLiveBlockedTestKey.ok, false);
+  assert.equal(expectedLiveBlockedTestKey.code, 'MODE_MISMATCH');
+
+  const expectedLiveValid = await createRazorpayContributionOrder({
+    client: {
+      functions: {
+        invoke: async () => ({
+          data: {
+            contribution_id: 'contrib_live_1',
+            order_id: 'order_live_1',
+            amount: 10000,
+            currency: 'INR',
+            key_id: 'rzp_live_mock_key',
+            mode: 'live',
+          },
+          error: null,
+        }),
+      },
+    },
+    amountPaise: 10000,
+    accessToken: 'jwt-token',
+    expectedMode: 'live',
+  });
+  assert.equal(expectedLiveValid.ok, true);
+  assert.equal(expectedLiveValid.data?.mode, 'live');
 });
 
 test('Contribution Verification & Pending Reconciliation: verifies signature via Edge Function and requires DB paid state', async () => {
@@ -347,7 +402,7 @@ test('Account Contribution Normalization & Totals: refund-adjusted verified tota
   assert.equal(PROFILE_COLUMNS, 'id, full_name, created_at');
   assert.equal(
     CONTRIBUTION_COLUMNS,
-    'id, user_id, amount_paise, currency, razorpay_order_id, razorpay_payment_id, status, payment_method, amount_refunded, paid_at, created_at, updated_at'
+    'id, user_id, amount_paise, currency, razorpay_order_id, razorpay_payment_id, status, payment_method, payment_mode, amount_refunded, paid_at, created_at, updated_at'
   );
 
   const paid = normalizeContributionRow({
@@ -357,12 +412,14 @@ test('Account Contribution Normalization & Totals: refund-adjusted verified tota
     razorpay_payment_id: 'pay_ABC123XYZ789',
     status: 'paid',
     payment_method: 'upi',
+    payment_mode: 'test',
     amount_refunded: 0,
     paid_at: '2026-12-11T02:00:00Z',
     created_at: '2026-12-11T01:59:00Z',
   });
   assert.equal(paid.amountInr, 100);
   assert.equal(paid.netAmountInr, 100);
+  assert.equal(paid.paymentMode, 'test');
   assert.equal(paid.maskedPaymentRef, 'pay_••••Z789');
 
   const partialRefund = normalizeContributionRow({
@@ -372,6 +429,7 @@ test('Account Contribution Normalization & Totals: refund-adjusted verified tota
     razorpay_payment_id: 'pay_PARTIAL0001234',
     status: 'partially_refunded',
     payment_method: 'card',
+    payment_mode: 'test',
     amount_refunded: 10000,
     paid_at: '2026-12-10T02:00:00Z',
   });
@@ -379,11 +437,25 @@ test('Account Contribution Normalization & Totals: refund-adjusted verified tota
   assert.equal(partialRefund.amountRefundedInr, 100);
   assert.equal(partialRefund.netAmountInr, 150);
 
+  const livePaid = normalizeContributionRow({
+    id: 'c_live_1',
+    amount_paise: 50000,
+    currency: 'INR',
+    razorpay_payment_id: 'pay_LIVE0001234',
+    status: 'paid',
+    payment_method: 'upi',
+    payment_mode: 'live',
+    amount_refunded: 0,
+    paid_at: '2026-12-11T03:00:00Z',
+  });
+  assert.equal(livePaid.paymentMode, 'live');
+
   const fullRefund = normalizeContributionRow({
     id: 'c_3',
     amount_paise: 6000,
     currency: 'INR',
     status: 'refunded',
+    payment_mode: 'test',
     amount_refunded: 6000,
   });
   const pending = normalizeContributionRow({
@@ -391,6 +463,7 @@ test('Account Contribution Normalization & Totals: refund-adjusted verified tota
     amount_paise: 50000,
     currency: 'INR',
     status: 'created',
+    payment_mode: 'test',
     amount_refunded: 0,
   });
   const failed = normalizeContributionRow({
@@ -398,73 +471,144 @@ test('Account Contribution Normalization & Totals: refund-adjusted verified tota
     amount_paise: 3000,
     currency: 'INR',
     status: 'failed',
+    payment_mode: 'test',
     amount_refunded: 0,
   });
 
-  const summary = summarizeContributions([paid, partialRefund, fullRefund, pending, failed]);
-  assert.equal(summary.totalVerifiedPaise, 25000);
-  assert.equal(summary.totalVerifiedInr, 250);
-  assert.equal(summary.successfulCount, 2);
+  const testSummary = summarizeContributions(
+    [paid, partialRefund, livePaid, fullRefund, pending, failed],
+    'test'
+  );
+  assert.equal(testSummary.totalVerifiedPaise, 25000);
+  assert.equal(testSummary.totalVerifiedInr, 250);
+  assert.equal(testSummary.successfulCount, 2);
 
-  // Mock fetchAccountContributionData against RLS-scoped queries matching actual profiles (id, full_name, created_at)
+  const liveSummary = summarizeContributions(
+    [paid, partialRefund, livePaid, fullRefund, pending, failed],
+    'live'
+  );
+  assert.equal(liveSummary.totalVerifiedPaise, 50000);
+  assert.equal(liveSummary.totalVerifiedInr, 500);
+  assert.equal(liveSummary.successfulCount, 1);
+
+  // Mock fetchAccountContributionData against RLS-scoped queries matching actual profiles + payment_mode separation
   const queries = [];
-  const createMockClient = ({ fullName = 'Supporter' } = {}) => ({
+  const defaultRows = [
+    {
+      id: 'c_1',
+      user_id: 'user-123',
+      amount_paise: 10000,
+      currency: 'INR',
+      razorpay_order_id: 'order_1',
+      razorpay_payment_id: 'pay_ABC123XYZ789',
+      status: 'paid',
+      payment_method: 'upi',
+      payment_mode: 'test',
+      amount_refunded: 0,
+      paid_at: '2026-12-11T02:00:00Z',
+      created_at: '2026-12-11T01:59:00Z',
+      updated_at: '2026-12-11T02:00:00Z',
+    },
+    {
+      id: 'c_2',
+      user_id: 'user-123',
+      amount_paise: 6000,
+      currency: 'INR',
+      razorpay_order_id: 'order_2',
+      razorpay_payment_id: 'pay_TEST0002',
+      status: 'paid',
+      payment_method: 'card',
+      payment_mode: 'test',
+      amount_refunded: 0,
+      paid_at: '2026-12-11T02:10:00Z',
+      created_at: '2026-12-11T02:09:00Z',
+      updated_at: '2026-12-11T02:10:00Z',
+    },
+    {
+      id: 'c_live_99',
+      user_id: 'user-123',
+      amount_paise: 50000,
+      currency: 'INR',
+      razorpay_order_id: 'order_live_99',
+      razorpay_payment_id: 'pay_LIVE99',
+      status: 'paid',
+      payment_method: 'upi',
+      payment_mode: 'live',
+      amount_refunded: 0,
+      paid_at: '2026-12-11T03:00:00Z',
+      created_at: '2026-12-11T02:59:00Z',
+      updated_at: '2026-12-11T03:00:00Z',
+    },
+  ];
+  const createMockClient = ({ fullName = 'Supporter', rows = defaultRows } = {}) => ({
     from: (table) => ({
-      select: (cols) => ({
-        eq: (col, val) => {
-          queries.push({ table, cols, col, val });
-          return {
-            maybeSingle: async () => ({
-              data: { id: val, full_name: fullName, created_at: '2026-12-01T00:00:00Z' },
-              error: null,
-            }),
-            order: async () => ({
-              data: [
-                {
-                  id: 'c_1',
-                  user_id: val,
-                  amount_paise: 10000,
-                  currency: 'INR',
-                  razorpay_order_id: 'order_1',
-                  razorpay_payment_id: 'pay_ABC123XYZ789',
-                  status: 'paid',
-                  payment_method: 'upi',
-                  amount_refunded: 0,
-                  paid_at: '2026-12-11T02:00:00Z',
-                  created_at: '2026-12-11T01:59:00Z',
-                  updated_at: '2026-12-11T02:00:00Z',
-                },
-              ],
-              error: null,
-            }),
-          };
-        },
-      }),
+      select: (cols) => {
+        const filters = {};
+        const builder = {
+          eq: (col, val) => {
+            filters[col] = val;
+            queries.push({ table, cols, col, val });
+            return builder;
+          },
+          maybeSingle: async () => ({
+            data: {
+              id: filters.id ?? 'user-123',
+              full_name: fullName,
+              created_at: '2026-12-01T00:00:00Z',
+            },
+            error: null,
+          }),
+          order: async () => ({
+            data: rows.filter((r) => !filters.payment_mode || r.payment_mode === filters.payment_mode),
+            error: null,
+          }),
+        };
+        return builder;
+      },
     }),
   });
 
-  const account = await fetchAccountContributionData(createMockClient(), 'user-123');
-  assert.equal(account.profile?.id, 'user-123');
-  assert.equal(account.profile?.fullName, 'Supporter');
-  assert.equal(account.profile?.createdAt, '2026-12-01T00:00:00Z');
-  assert.equal(account.totalVerifiedInr, 100);
-  assert.equal(account.successfulCount, 1);
-  assert.equal(account.contributionError, null);
-  assert.deepEqual(account.errors, []);
+  const testAccount = await fetchAccountContributionData(createMockClient(), 'user-123', 'test');
+  assert.equal(testAccount.profile?.id, 'user-123');
+  assert.equal(testAccount.profile?.fullName, 'Supporter');
+  assert.equal(testAccount.profile?.createdAt, '2026-12-01T00:00:00Z');
+  assert.equal(testAccount.paymentMode, 'test');
+  assert.equal(testAccount.contributions.length, 2);
+  assert.equal(testAccount.totalVerifiedInr, 160);
+  assert.equal(testAccount.successfulCount, 2);
+  assert.equal(testAccount.contributionError, null);
+  assert.deepEqual(testAccount.errors, []);
   assert.ok(queries.some((q) => q.table === 'profiles' && q.col === 'id' && q.cols === PROFILE_COLUMNS));
   assert.ok(!queries.some((q) => q.table === 'profiles' && q.cols.includes('email')));
-  assert.ok(queries.some((q) => q.table === 'contributions' && q.col === 'user_id' && q.cols === CONTRIBUTION_COLUMNS));
+  assert.ok(
+    queries.some(
+      (q) => q.table === 'contributions' && q.col === 'payment_mode' && q.val === 'test'
+    )
+  );
   assert.equal(queries.some((q) => q.table === 'subscriptions' || q.table === 'payments'), false);
+
+  // Live mode excludes all existing 'test' records cleanly
+  const testOnlyRows = defaultRows.filter((r) => r.payment_mode === 'test');
+  const liveAccountWithOnlyTestData = await fetchAccountContributionData(
+    createMockClient({ rows: testOnlyRows }),
+    'user-123',
+    'live'
+  );
+  assert.equal(liveAccountWithOnlyTestData.paymentMode, 'live');
+  assert.equal(liveAccountWithOnlyTestData.contributions.length, 0);
+  assert.equal(liveAccountWithOnlyTestData.totalVerifiedInr, 0);
+  assert.equal(liveAccountWithOnlyTestData.successfulCount, 0);
 
   // Nullable full_name handles null cleanly
   const nullNameAccount = await fetchAccountContributionData(
     createMockClient({ fullName: null }),
-    'user-null-name'
+    'user-null-name',
+    'test'
   );
   assert.equal(nullNameAccount.profile?.fullName, null);
   assert.deepEqual(nullNameAccount.errors, []);
 
-  // Source guard: no profiles.email references anywhere in src/
+  // Source guards: profiles.email absent and Test Mode separation indicators present
   const serviceSrc = fs.readFileSync(
     path.join(websiteRoot, 'src/services/contributionService.ts'),
     'utf8'
@@ -476,6 +620,8 @@ test('Account Contribution Normalization & Totals: refund-adjusted verified tota
   assert.ok(!serviceSrc.includes("from('profiles').select('id, email"));
   assert.ok(!accountSrc.includes('profile?.email'));
   assert.ok(accountSrc.includes('user.email'));
+  assert.ok(accountSrc.includes('Test Mode Only'));
+  assert.ok(accountSrc.includes('resolvePaymentMode'));
 });
 
 test('Migration Verification: removed subscription dependencies, preserved downloads, duplicate submit guard, and clean Auth UI', () => {

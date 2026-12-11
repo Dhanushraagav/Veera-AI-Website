@@ -56,6 +56,7 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
 
   const {
     checkoutEnabled,
+    paymentMode,
     phase,
     statusMessage,
     verificationAttempt,
@@ -125,7 +126,11 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
         >
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#141414] border border-[#333333] text-[11px] font-mono text-[#E5E5E5]">
             <Heart className="w-3.5 h-3.5 text-[#EF4444]" />
-            <span>100% Free &bull; Voluntary Contribution</span>
+            <span>
+              {paymentMode === 'test'
+                ? '100% Free • Voluntary Contribution (Test Mode)'
+                : '100% Free • Voluntary Contribution'}
+            </span>
           </div>
 
           <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[#FAFAFA] leading-tight">
@@ -221,7 +226,7 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
                     Choose Contribution Amount (INR)
                   </span>
                   <span className="text-[11px] font-mono text-[#737373]">
-                    Razorpay Test Mode &bull; &#8377;{MIN_CONTRIBUTION_INR}&ndash;&#8377;{MAX_CONTRIBUTION_INR.toLocaleString('en-IN')}
+                    {paymentMode === 'test' ? 'Razorpay Test Mode' : 'Razorpay Checkout'} &bull; &#8377;{MIN_CONTRIBUTION_INR}&ndash;&#8377;{MAX_CONTRIBUTION_INR.toLocaleString('en-IN')}
                   </span>
                 </div>
 

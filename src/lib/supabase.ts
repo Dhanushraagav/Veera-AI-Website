@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { PaymentMode } from '../types/contribution';
 
 export interface SupabaseEnvConfig {
   url: string;
@@ -66,6 +67,14 @@ export function resolveSupabaseEnvConfig(): SupabaseEnvConfig {
  */
 export function resolveContributionCheckoutEnabled(): boolean {
   return readEnv('VITE_ENABLE_CONTRIBUTION_CHECKOUT').toLowerCase() === 'true';
+}
+
+/**
+ * Resolves configured Razorpay mode (`VITE_PAYMENT_MODE`).
+ * Defaults safely to `'test'` whenever unset or unrecognized so real payments cannot be enabled accidentally.
+ */
+export function resolvePaymentMode(): PaymentMode {
+  return readEnv('VITE_PAYMENT_MODE').toLowerCase() === 'live' ? 'live' : 'test';
 }
 
 const resolved = resolveSupabaseEnvConfig();

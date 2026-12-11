@@ -10,6 +10,8 @@ export type WebsiteRoute =
 
 export type ContributionPresetAmount = 30 | 60 | 100 | 250 | 500;
 
+export type PaymentMode = 'test' | 'live';
+
 export type ContributionStatus =
   | 'created'
   | 'paid'
@@ -36,7 +38,7 @@ export interface CreateContributionResponse {
   key_id: string;
   name?: string;
   description?: string;
-  mode?: string;
+  mode?: PaymentMode | string;
 }
 
 export interface VerifyContributionRequest {
@@ -67,6 +69,7 @@ export interface ContributionSummary {
   razorpayPaymentId: string | null;
   status: ContributionStatus | string;
   paymentMethod: string | null;
+  paymentMode: PaymentMode;
   amountRefundedPaise: number;
   amountRefundedInr: number;
   netAmountPaise: number;
@@ -80,6 +83,7 @@ export interface ContributionSummary {
 
 export interface ContributionAccountData {
   profile: ProfileSummary | null;
+  paymentMode: PaymentMode;
   contributions: ContributionSummary[];
   contributionError: string | null;
   totalVerifiedPaise: number;
