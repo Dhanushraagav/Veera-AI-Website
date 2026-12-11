@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { CustomCursor } from './components/CustomCursor';
 import { ScrollProgressBar } from './components/ScrollProgressBar';
@@ -9,32 +9,53 @@ import { HowItWorks } from './sections/HowItWorks';
 import { AIProviders } from './sections/AIProviders';
 import { DesktopFirst } from './sections/DesktopFirst';
 import { PrivacySection } from './sections/PrivacySection';
+import { SupportSection } from './sections/SupportSection';
 import { FAQ } from './sections/FAQ';
 import { FinalDownloadSection } from './sections/FinalDownloadSection';
 import { Footer } from './sections/Footer';
 import { DownloadPage } from './pages/DownloadPage';
+import { AuthPage } from './pages/AuthPage';
+import { AccountPage } from './pages/AccountPage';
+import { AuthProvider } from './context/AuthContext';
+import { useAuth } from './context/useAuth';
+import type { WebsiteRoute } from './types/contribution';
 
-export const App: React.FC = () => {
-  const [activeRoute, setActiveRoute] = useState<'home' | 'download'>(() => {
-    if (typeof window !== 'undefined') {
-      const path = window.location.pathname;
-      const hash = window.location.hash;
-      if (path === '/download' || hash === '#download-page') {
-        return 'download';
-      }
-    }
-    return 'home';
-  });
+const ROUTE_TO_PATH: Record<WebsiteRoute, string> = {
+  home: '/',
+  download: '/download',
+  support: '/support',
+  login: '/login',
+  signup: '/signup',
+  'forgot-password': '/forgot-password',
+  'reset-password': '/reset-password',
+  account: '/account',
+};
+
+function resolveRouteFromLocation(): WebsiteRoute {
+  if (typeof window === 'undefined') return 'home';
+  const path = window.location.pathname.toLowerCase();
+  const hash = window.location.hash.toLowerCase();
+  const search = window.location.search.toLowerCase();
+
+  if (hash.includes('type=recovery') || search.includes('type=recovery') || path === '/reset-password') {
+    return 'reset-password';
+  }
+  if (path === '/download' || hash === '#download-page') return 'download';
+  if (path === '/support') return 'support';
+  if (path === '/login') return 'login';
+  if (path === '/signup') return 'signup';
+  if (path === '/forgot-password') return 'forgot-password';
+  if (path === '/account') return 'account';
+  return 'home';
+}
+
+const AppShell: React.FC = () => {
+  const { isRecoveryMode, setPendingContributionAmount } = useAuth();
+  const [activeRoute, setActiveRoute] = useState<WebsiteRoute>(() => resolveRouteFromLocation());
 
   useEffect(() => {
     const handlePopState = () => {
-      const path = window.location.pathname;
-      const hash = window.location.hash;
-      if (path === '/download' || hash === '#download-page') {
-        setActiveRoute('download');
-      } else {
-        setActiveRoute('home');
-      }
+      setActiveRoute(resolveRouteFromLocation());
     };
     window.addEventListener('popstate', handlePopState);
     window.addEventListener('hashchange', handlePopState);
@@ -44,27 +65,43 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  const handleRouteChange = (route: 'home' | 'download') => {
-    setActiveRoute(route);
-    if (route === 'download') {
-      window.history.pushState({}, '', '/download');
-    } else {
-      window.history.pushState({}, '', '/');
-    }
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
-  };
+  const handleRouteChange = useCallback(
+    (route: WebsiteRoute, options?: { contributionAmount?: number }) => {
+      if (options?.contributionAmount) {
+        setPendingContributionAmount(options.contributionAmount);
+      }
+      setActiveRoute(route);
+      const targetPath = ROUTE_TO_PATH[route] ?? '/';
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+    },
+    [setPendingContributionAmount]
+  );
+
+  const effectiveRoute: WebsiteRoute = isRecoveryMode ? 'reset-password' : activeRoute;
 
   return (
     <div className="min-h-screen bg-[#0C0C0C] text-[#FAFAFA] selection:bg-[#E5E5E5]/20 selection:text-[#FAFAFA] flex flex-col font-sans">
       <ScrollProgressBar />
       <CustomCursor />
 
-      <Navbar activeRoute={activeRoute} onRouteChange={handleRouteChange} />
+      <Navbar activeRoute={effectiveRoute} onRouteChange={handleRouteChange} />
 
       <main className="flex-grow">
-        {activeRoute === 'download' ? (
+        {effectiveRoute === 'download' ? (
           <DownloadPage onBackToHome={() => handleRouteChange('home')} />
+        ) : effectiveRoute === 'support' ? (
+          <SupportSection standalone onRouteChange={handleRouteChange} />
+        ) : effectiveRoute === 'account' ? (
+          <AccountPage onRouteChange={handleRouteChange} />
+        ) : effectiveRoute === 'login' ||
+          effectiveRoute === 'signup' ||
+          effectiveRoute === 'forgot-password' ||
+          effectiveRoute === 'reset-password' ? (
+          <AuthPage mode={effectiveRoute} onRouteChange={handleRouteChange} />
         ) : (
           <>
             <Hero />
@@ -74,6 +111,7 @@ export const App: React.FC = () => {
             <AIProviders />
             <DesktopFirst />
             <PrivacySection />
+            <SupportSection onRouteChange={handleRouteChange} />
             <FAQ />
             <FinalDownloadSection onRouteChange={handleRouteChange} />
           </>
@@ -82,6 +120,14 @@ export const App: React.FC = () => {
 
       <Footer onRouteChange={handleRouteChange} />
     </div>
+  );
+};
+
+export const App: React.FC = () => {
+  return (
+    <AuthProvider>
+      <AppShell />
+    </AuthProvider>
   );
 };
 

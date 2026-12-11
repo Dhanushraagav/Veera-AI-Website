@@ -1,0 +1,492 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const websiteRoot = path.resolve(__dirname, '..');
+
+test('Website Config & Security: public env config rejects placeholders and exposes zero backend secrets', async () => {
+  const { resolveSupabaseEnvConfig, resolveContributionCheckoutEnabled } = await import(
+    '../src/lib/supabase.ts'
+  );
+
+  delete process.env.VITE_SUPABASE_URL;
+  delete process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  delete process.env.VITE_SUPABASE_ANON_KEY;
+  delete process.env.VITE_ENABLE_CONTRIBUTION_CHECKOUT;
+  const unconfigured = resolveSupabaseEnvConfig();
+  assert.equal(unconfigured.isConfigured, false);
+  assert.equal(resolveContributionCheckoutEnabled(), false);
+
+  process.env.VITE_ENABLE_CONTRIBUTION_CHECKOUT = 'false';
+  assert.equal(resolveContributionCheckoutEnabled(), false);
+  process.env.VITE_ENABLE_CONTRIBUTION_CHECKOUT = 'true';
+  assert.equal(resolveContributionCheckoutEnabled(), true);
+  delete process.env.VITE_ENABLE_CONTRIBUTION_CHECKOUT;
+
+  process.env.VITE_SUPABASE_URL = 'https://lqtymhzrhdmazspvxrwt.supabase.co';
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_test_key';
+  const configured = resolveSupabaseEnvConfig();
+  assert.equal(configured.isConfigured, true);
+  assert.equal(configured.configError, null);
+
+  delete process.env.VITE_SUPABASE_URL;
+  delete process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+  const envExample = fs.readFileSync(path.join(websiteRoot, '.env.example'), 'utf8');
+  assert.ok(envExample.includes('VITE_SUPABASE_URL=https://lqtymhzrhdmazspvxrwt.supabase.co'));
+  assert.ok(envExample.includes('VITE_SUPABASE_PUBLISHABLE_KEY='));
+  assert.ok(!envExample.includes('service_role'));
+  assert.ok(!envExample.includes('key_secret'));
+
+  const srcFiles = fs.readdirSync(path.join(websiteRoot, 'src'), { recursive: true });
+  for (const rel of srcFiles) {
+    const full = path.join(websiteRoot, 'src', String(rel));
+    if (fs.statSync(full).isDirectory()) continue;
+    const text = fs.readFileSync(full, 'utf8');
+    assert.ok(!text.includes('service_role'), `${rel} must never reference service_role`);
+    assert.ok(!text.includes('rzp_live_'), `${rel} must never embed live Razorpay keys`);
+    assert.ok(!text.includes('RAZORPAY_KEY_SECRET'), `${rel} must never embed Razorpay secret`);
+  }
+});
+
+test('Contribution Validation: whole rupees between ₹10 and ₹10,000 and exact rupees-to-paise conversion', async () => {
+  const {
+    validateContributionAmount,
+    DEFAULT_CONTRIBUTION_AMOUNT_INR,
+    PRESET_CONTRIBUTION_AMOUNTS,
+  } = await import('../src/services/contributionService.ts');
+
+  assert.equal(DEFAULT_CONTRIBUTION_AMOUNT_INR, 100);
+  assert.deepEqual([...PRESET_CONTRIBUTION_AMOUNTS], [30, 60, 100, 250, 500]);
+
+  assert.deepEqual(validateContributionAmount(100), {
+    valid: true,
+    amountInr: 100,
+    amountPaise: 10000,
+    error: null,
+  });
+  assert.deepEqual(validateContributionAmount('10'), {
+    valid: true,
+    amountInr: 10,
+    amountPaise: 1000,
+    error: null,
+  });
+  assert.deepEqual(validateContributionAmount('10000'), {
+    valid: true,
+    amountInr: 10000,
+    amountPaise: 1000000,
+    error: null,
+  });
+
+  // Invalid bounds, decimals, empty strings, and non-numeric inputs
+  assert.equal(validateContributionAmount('').valid, false);
+  assert.equal(validateContributionAmount('9').valid, false);
+  assert.equal(validateContributionAmount('10001').valid, false);
+  assert.equal(validateContributionAmount('99.5').valid, false);
+  assert.equal(validateContributionAmount(99.5).valid, false);
+  assert.equal(validateContributionAmount('-50').valid, false);
+  assert.equal(validateContributionAmount('abc').valid, false);
+});
+
+test('Contribution Order Creation: requires auth token, enforces Test Mode, and sends amount_paise to create-contribution', async () => {
+  const { createRazorpayContributionOrder } = await import('../src/services/contributionService.ts');
+
+  const unauth = await createRazorpayContributionOrder({
+    client: { functions: { invoke: async () => ({ data: null, error: null }) } },
+    amountPaise: 10000,
+    accessToken: null,
+  });
+  assert.equal(unauth.ok, false);
+  assert.equal(unauth.code, 'AUTH_REQUIRED');
+
+  const liveKeyBlocked = await createRazorpayContributionOrder({
+    client: {
+      functions: {
+        invoke: async () => ({
+          data: {
+            contribution_id: 'contrib_1',
+            order_id: 'order_123',
+            amount: 10000,
+            currency: 'INR',
+            key_id: 'rzp_live_forbidden',
+            mode: 'test',
+          },
+          error: null,
+        }),
+      },
+    },
+    amountPaise: 10000,
+    accessToken: 'jwt-token',
+  });
+  assert.equal(liveKeyBlocked.ok, false);
+  assert.equal(liveKeyBlocked.code, 'NON_TEST_MODE');
+
+  const liveModeBlocked = await createRazorpayContributionOrder({
+    client: {
+      functions: {
+        invoke: async () => ({
+          data: {
+            contribution_id: 'contrib_1',
+            order_id: 'order_123',
+            amount: 10000,
+            currency: 'INR',
+            key_id: 'rzp_test_12345',
+            mode: 'live',
+          },
+          error: null,
+        }),
+      },
+    },
+    amountPaise: 10000,
+    accessToken: 'jwt-token',
+  });
+  assert.equal(liveModeBlocked.ok, false);
+  assert.equal(liveModeBlocked.code, 'NON_TEST_MODE');
+
+  let capturedInvoke = null;
+  const valid = await createRazorpayContributionOrder({
+    client: {
+      functions: {
+        invoke: async (fnName, opts) => {
+          capturedInvoke = { fnName, opts };
+          return {
+            data: {
+              contribution_id: 'contrib_100',
+              order_id: 'order_test_100',
+              amount: 10000,
+              currency: 'INR',
+              key_id: 'rzp_test_12345',
+              name: 'Veera AI',
+              description: 'Support Veera AI',
+              mode: 'test',
+            },
+            error: null,
+          };
+        },
+      },
+    },
+    amountPaise: 10000,
+    accessToken: 'user-access-jwt',
+  });
+
+  assert.equal(valid.ok, true);
+  assert.equal(capturedInvoke.fnName, 'create-contribution');
+  assert.deepEqual(capturedInvoke.opts.body, { amount_paise: 10000 });
+  assert.equal(capturedInvoke.opts.headers.Authorization, 'Bearer user-access-jwt');
+  assert.equal(valid.data?.order_id, 'order_test_100');
+  assert.equal(valid.data?.amount, 10000);
+  assert.equal(valid.data?.currency, 'INR');
+  assert.equal(valid.data?.key_id, 'rzp_test_12345');
+});
+
+test('Contribution Verification & Pending Reconciliation: verifies signature via Edge Function and requires DB paid state', async () => {
+  const {
+    CONTRIBUTION_PENDING_CAPTURE_MESSAGE,
+    CONTRIBUTION_SUCCESS_MESSAGE,
+    checkContributionDbStatus,
+    pollContributionConfirmation,
+    verifyRazorpayContribution,
+  } = await import('../src/services/contributionService.ts');
+
+  const unauthVerify = await verifyRazorpayContribution({
+    client: { functions: { invoke: async () => ({ data: null, error: null }) } },
+    payload: {
+      razorpay_order_id: 'order_1',
+      razorpay_payment_id: 'pay_1',
+      razorpay_signature: 'sig_1',
+    },
+    accessToken: null,
+  });
+  assert.equal(unauthVerify.ok, false);
+  assert.equal(unauthVerify.code, 'AUTH_REQUIRED');
+
+  let verifyInvoke = null;
+  const verifiedRes = await verifyRazorpayContribution({
+    client: {
+      functions: {
+        invoke: async (fnName, opts) => {
+          verifyInvoke = { fnName, opts };
+          return { data: { status: 'paid', verified: true }, error: null };
+        },
+      },
+    },
+    payload: {
+      razorpay_order_id: 'order_test_100',
+      razorpay_payment_id: 'pay_test_100',
+      razorpay_signature: 'sig_valid',
+    },
+    accessToken: 'user-jwt',
+  });
+  assert.equal(verifiedRes.ok, true);
+  assert.equal(verifiedRes.verified, true);
+  assert.equal(verifyInvoke.fnName, 'verify-contribution');
+  assert.deepEqual(verifyInvoke.opts.body, {
+    razorpay_order_id: 'order_test_100',
+    razorpay_payment_id: 'pay_test_100',
+    razorpay_signature: 'sig_valid',
+  });
+  assert.equal(verifyInvoke.opts.headers.Authorization, 'Bearer user-jwt');
+
+  const invalidSig = await verifyRazorpayContribution({
+    client: {
+      functions: {
+        invoke: async () => ({ data: { status: 'failed', verified: false }, error: null }),
+      },
+    },
+    payload: {
+      razorpay_order_id: 'order_test_100',
+      razorpay_payment_id: 'pay_test_100',
+      razorpay_signature: 'sig_bad',
+    },
+    accessToken: 'user-jwt',
+  });
+  assert.equal(invalidSig.ok, false);
+  assert.equal(invalidSig.verified, false);
+  assert.equal(invalidSig.code, 'VERIFICATION_FAILED');
+
+  // Polling resolves paid only when DB confirms paid
+  let attempt = 0;
+  const paidOutcome = await pollContributionConfirmation({
+    checkDb: async () => {
+      attempt += 1;
+      if (attempt === 1) {
+        return {
+          found: true,
+          paid: false,
+          pending: true,
+          failed: false,
+          status: 'created',
+          contribution: null,
+          error: null,
+        };
+      }
+      return {
+        found: true,
+        paid: true,
+        pending: false,
+        failed: false,
+        status: 'paid',
+        contribution: null,
+        error: null,
+      };
+    },
+    maxAttempts: 4,
+    intervalMs: 1,
+  });
+  assert.equal(paidOutcome.outcome, 'paid');
+  assert.equal(paidOutcome.message, CONTRIBUTION_SUCCESS_MESSAGE);
+  assert.equal(attempt, 2);
+
+  // Pending capture never falsely claims thank-you success
+  const pendingOutcome = await pollContributionConfirmation({
+    checkDb: async () => ({
+      found: true,
+      paid: false,
+      pending: true,
+      failed: false,
+      status: 'created',
+      contribution: null,
+      error: null,
+    }),
+    maxAttempts: 2,
+    intervalMs: 1,
+  });
+  assert.equal(pendingOutcome.outcome, 'pending_capture');
+  assert.equal(pendingOutcome.message, CONTRIBUTION_PENDING_CAPTURE_MESSAGE);
+
+  // checkContributionDbStatus handles RLS-scoped public.contributions lookup cleanly
+  const mockDbClient = {
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({
+              data: {
+                id: 'contrib_100',
+                user_id: 'user-1',
+                amount_paise: 10000,
+                currency: 'INR',
+                razorpay_order_id: 'order_100',
+                razorpay_payment_id: 'pay_ABC123XYZ789',
+                status: 'paid',
+                payment_method: 'upi',
+                amount_refunded: 0,
+                paid_at: '2026-12-11T01:00:00Z',
+                created_at: '2026-12-11T00:59:00Z',
+                updated_at: '2026-12-11T01:00:00Z',
+              },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    }),
+  };
+  const dbCheck = await checkContributionDbStatus({
+    client: mockDbClient,
+    userId: 'user-1',
+    contributionId: 'contrib_100',
+  });
+  assert.equal(dbCheck.paid, true);
+  assert.equal(dbCheck.contribution?.amountInr, 100);
+});
+
+test('Account Contribution Normalization & Totals: refund-adjusted verified totals exclude pending, failed, and full refunds', async () => {
+  const {
+    CONTRIBUTION_COLUMNS,
+    fetchAccountContributionData,
+    normalizeContributionRow,
+    summarizeContributions,
+  } = await import('../src/services/contributionService.ts');
+
+  assert.equal(
+    CONTRIBUTION_COLUMNS,
+    'id, user_id, amount_paise, currency, razorpay_order_id, razorpay_payment_id, status, payment_method, amount_refunded, paid_at, created_at, updated_at'
+  );
+
+  const paid = normalizeContributionRow({
+    id: 'c_1',
+    amount_paise: 10000,
+    currency: 'INR',
+    razorpay_payment_id: 'pay_ABC123XYZ789',
+    status: 'paid',
+    payment_method: 'upi',
+    amount_refunded: 0,
+    paid_at: '2026-12-11T02:00:00Z',
+    created_at: '2026-12-11T01:59:00Z',
+  });
+  assert.equal(paid.amountInr, 100);
+  assert.equal(paid.netAmountInr, 100);
+  assert.equal(paid.maskedPaymentRef, 'pay_••••Z789');
+
+  const partialRefund = normalizeContributionRow({
+    id: 'c_2',
+    amount_paise: 25000,
+    currency: 'INR',
+    razorpay_payment_id: 'pay_PARTIAL0001234',
+    status: 'partially_refunded',
+    payment_method: 'card',
+    amount_refunded: 10000,
+    paid_at: '2026-12-10T02:00:00Z',
+  });
+  assert.equal(partialRefund.amountInr, 250);
+  assert.equal(partialRefund.amountRefundedInr, 100);
+  assert.equal(partialRefund.netAmountInr, 150);
+
+  const fullRefund = normalizeContributionRow({
+    id: 'c_3',
+    amount_paise: 6000,
+    currency: 'INR',
+    status: 'refunded',
+    amount_refunded: 6000,
+  });
+  const pending = normalizeContributionRow({
+    id: 'c_4',
+    amount_paise: 50000,
+    currency: 'INR',
+    status: 'created',
+    amount_refunded: 0,
+  });
+  const failed = normalizeContributionRow({
+    id: 'c_5',
+    amount_paise: 3000,
+    currency: 'INR',
+    status: 'failed',
+    amount_refunded: 0,
+  });
+
+  const summary = summarizeContributions([paid, partialRefund, fullRefund, pending, failed]);
+  assert.equal(summary.totalVerifiedPaise, 25000);
+  assert.equal(summary.totalVerifiedInr, 250);
+  assert.equal(summary.successfulCount, 2);
+
+  // Mock fetchAccountContributionData against RLS-scoped queries
+  const queries = [];
+  const mockClient = {
+    from: (table) => ({
+      select: (cols) => ({
+        eq: (col, val) => {
+          queries.push({ table, cols, col, val });
+          return {
+            maybeSingle: async () => ({
+              data: { id: val, email: 'supporter@example.com', full_name: 'Supporter' },
+              error: null,
+            }),
+            order: async () => ({
+              data: [
+                {
+                  id: 'c_1',
+                  user_id: val,
+                  amount_paise: 10000,
+                  currency: 'INR',
+                  razorpay_order_id: 'order_1',
+                  razorpay_payment_id: 'pay_ABC123XYZ789',
+                  status: 'paid',
+                  payment_method: 'upi',
+                  amount_refunded: 0,
+                  paid_at: '2026-12-11T02:00:00Z',
+                  created_at: '2026-12-11T01:59:00Z',
+                  updated_at: '2026-12-11T02:00:00Z',
+                },
+              ],
+              error: null,
+            }),
+          };
+        },
+      }),
+    }),
+  };
+
+  const account = await fetchAccountContributionData(mockClient, 'user-123');
+  assert.equal(account.profile?.email, 'supporter@example.com');
+  assert.equal(account.totalVerifiedInr, 100);
+  assert.equal(account.successfulCount, 1);
+  assert.equal(account.contributionError, null);
+  assert.ok(queries.some((q) => q.table === 'contributions' && q.col === 'user_id' && q.cols === CONTRIBUTION_COLUMNS));
+  assert.equal(queries.some((q) => q.table === 'subscriptions' || q.table === 'payments'), false);
+});
+
+test('Migration Verification: removed subscription dependencies, preserved downloads, duplicate submit guard, and clean Auth UI', () => {
+  const srcFiles = fs.readdirSync(path.join(websiteRoot, 'src'), { recursive: true });
+  for (const rel of srcFiles) {
+    const full = path.join(websiteRoot, 'src', String(rel));
+    if (fs.statSync(full).isDirectory()) continue;
+    const text = fs.readFileSync(full, 'utf8');
+    assert.ok(!text.includes('has_premium_access'), `${rel} must not depend on has_premium_access`);
+    assert.ok(!text.includes('create-subscription'), `${rel} must not call create-subscription`);
+    assert.ok(!text.includes('cancel-subscription'), `${rel} must not call cancel-subscription`);
+    assert.ok(!text.includes('Weekly Premium'), `${rel} must not reference Weekly Premium`);
+    assert.ok(!text.includes('Monthly Premium'), `${rel} must not reference Monthly Premium`);
+    assert.ok(!text.includes('subscription_id'), `${rel} must not use subscription_id`);
+  }
+
+  const hookSrc = fs.readFileSync(
+    path.join(websiteRoot, 'src/hooks/useContributionCheckout.ts'),
+    'utf8'
+  );
+  assert.ok(hookSrc.includes('busyRef.current'));
+  assert.ok(hookSrc.includes('checkoutEnabled'));
+  assert.ok(hookSrc.includes('order_id: orderData.order_id'));
+  assert.ok(hookSrc.includes('CONTRIBUTION_SUCCESS_MESSAGE'));
+
+  const supportSrc = fs.readFileSync(
+    path.join(websiteRoot, 'src/sections/SupportSection.tsx'),
+    'utf8'
+  );
+  assert.ok(supportSrc.includes('Support Veera AI'));
+  assert.ok(supportSrc.includes('Contribute to Veera AI'));
+  assert.ok(supportSrc.includes('One-time contribution. No subscription. No automatic renewal.'));
+  assert.ok(supportSrc.includes('disabled={isCheckoutBusy || !checkoutEnabled'));
+
+  const authSrc = fs.readFileSync(path.join(websiteRoot, 'src/pages/AuthPage.tsx'), 'utf8');
+  assert.ok(!authSrc.includes('placeholder='), 'Auth inputs must not contain placeholder attributes');
+  assert.ok(authSrc.includes('Show password') && authSrc.includes('Hide password'));
+
+  const siteConfigSrc = fs.readFileSync(path.join(websiteRoot, 'src/config/site.ts'), 'utf8');
+  assert.ok(siteConfigSrc.includes("DOWNLOAD_URL: '/downloads/Veera-AI-3.2.2-x64-setup.exe'"));
+  assert.ok(siteConfigSrc.includes("VERSION: '3.2.2'"));
+});

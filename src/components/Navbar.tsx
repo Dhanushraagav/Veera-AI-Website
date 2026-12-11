@@ -1,25 +1,27 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, Download, Menu, X } from 'lucide-react';
+import { ArrowUpRight, Download, LogIn, Menu, User as UserIcon, X } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
+import { useAuth } from '../context/useAuth';
+import type { WebsiteRoute } from '../types/contribution';
 import { BrandMark } from './BrandMark';
 
 interface NavbarProps {
-  activeRoute: 'home' | 'download';
-  onRouteChange: (route: 'home' | 'download') => void;
+  activeRoute: WebsiteRoute;
+  onRouteChange: (route: WebsiteRoute) => void;
 }
 
 const NAV_LINKS = [
   { label: 'Product', href: '#product-preview' },
   { label: 'Capabilities', href: '#features' },
-  { label: 'Stealth', href: '#stealth-mode' },
-  { label: 'Workflow', href: '#how-it-works' },
+  { label: 'Support', href: '#support' },
   { label: 'Providers', href: '#providers' },
   { label: 'Privacy', href: '#privacy' },
   { label: 'FAQ', href: '#faq' },
 ];
 
 export const Navbar: React.FC<NavbarProps> = ({ activeRoute, onRouteChange }) => {
+  const { user } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const prefersReducedMotion = useReducedMotion();
@@ -102,8 +104,49 @@ export const Navbar: React.FC<NavbarProps> = ({ activeRoute, onRouteChange }) =>
           </button>
         </nav>
 
-        {/* Desktop Primary Download Action */}
-        <div className="hidden lg:flex items-center gap-3">
+        {/* Desktop Auth + Primary Download Action */}
+        <div className="hidden lg:flex items-center gap-2.5">
+          {user ? (
+            <button
+              type="button"
+              onClick={() => onRouteChange('account')}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                activeRoute === 'account'
+                  ? 'bg-[#1C1C1C] border-[#525252] text-[#FAFAFA]'
+                  : 'bg-[#141414] border-[#333333] text-[#D4D4D4] hover:text-[#FAFAFA] hover:border-[#525252]'
+              }`}
+            >
+              <UserIcon className="w-3.5 h-3.5" />
+              <span>Account</span>
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => onRouteChange('login')}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+                  activeRoute === 'login'
+                    ? 'bg-[#1C1C1C] text-[#FAFAFA]'
+                    : 'text-[#A3A3A3] hover:text-[#FAFAFA] hover:bg-[#141414]'
+                }`}
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Login</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onRouteChange('signup')}
+                className={`inline-flex items-center px-3 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                  activeRoute === 'signup'
+                    ? 'bg-[#1C1C1C] border-[#525252] text-[#FAFAFA]'
+                    : 'bg-[#141414] border-[#333333] text-[#E5E5E5] hover:border-[#525252]'
+                }`}
+              >
+                Sign Up
+              </button>
+            </>
+          )}
+
           <a
             href={SITE_CONFIG.DOWNLOAD_URL}
             download={SITE_CONFIG.INSTALLER_FILENAME}
@@ -175,7 +218,44 @@ export const Navbar: React.FC<NavbarProps> = ({ activeRoute, onRouteChange }) =>
                 </button>
               </nav>
 
-              <div className="pt-2 border-t border-[#262626]">
+              <div className="pt-2 border-t border-[#262626] space-y-2">
+                {user ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onRouteChange('account');
+                    }}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl silver-btn-secondary text-xs cursor-pointer"
+                  >
+                    <UserIcon className="w-3.5 h-3.5" />
+                    <span>Account Dashboard</span>
+                  </button>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        onRouteChange('login');
+                      }}
+                      className="px-4 py-2.5 rounded-xl silver-btn-secondary text-xs cursor-pointer"
+                    >
+                      Login
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        onRouteChange('signup');
+                      }}
+                      className="px-4 py-2.5 rounded-xl silver-btn-secondary text-xs cursor-pointer"
+                    >
+                      Sign Up
+                    </button>
+                  </div>
+                )}
+
                 <a
                   href={SITE_CONFIG.DOWNLOAD_URL}
                   download={SITE_CONFIG.INSTALLER_FILENAME}

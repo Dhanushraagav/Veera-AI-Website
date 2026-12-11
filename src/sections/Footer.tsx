@@ -60,6 +60,11 @@ export const Footer: React.FC<FooterProps> = ({ onRouteChange }) => {
                 </a>
               </li>
               <li>
+                <a href="#support" className="hover:text-[#FAFAFA] transition-colors">
+                  Support Veera AI
+                </a>
+              </li>
+              <li>
                 <a href="#faq" className="hover:text-[#FAFAFA] transition-colors">
                   FAQ
                 </a>

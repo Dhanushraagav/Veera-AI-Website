@@ -190,6 +190,12 @@ export const SITE_CONFIG = {
     },
     {
       category: 'General',
+      question: 'Is Veera AI free to use, and how do voluntary contributions work?',
+      answer:
+        'Veera AI is 100% free for everyone with no subscriptions, automatic renewals, or locked features. All desktop features work with your own API keys, and optional one-time contributions on the Support section simply help fund ongoing development.',
+    },
+    {
+      category: 'General',
       question: 'How does resume and job context personalization work?',
       answer:
         'Before starting a session, you can upload your PDF, DOCX, or TXT resume locally and enter the company and role description. Veera parses skills, projects, and experience locally so suggested answers ground technical and behavioral responses in your actual work.',
