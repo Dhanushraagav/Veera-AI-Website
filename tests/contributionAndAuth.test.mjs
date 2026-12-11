@@ -338,11 +338,13 @@ test('Contribution Verification & Pending Reconciliation: verifies signature via
 test('Account Contribution Normalization & Totals: refund-adjusted verified totals exclude pending, failed, and full refunds', async () => {
   const {
     CONTRIBUTION_COLUMNS,
+    PROFILE_COLUMNS,
     fetchAccountContributionData,
     normalizeContributionRow,
     summarizeContributions,
   } = await import('../src/services/contributionService.ts');
 
+  assert.equal(PROFILE_COLUMNS, 'id, full_name, created_at');
   assert.equal(
     CONTRIBUTION_COLUMNS,
     'id, user_id, amount_paise, currency, razorpay_order_id, razorpay_payment_id, status, payment_method, amount_refunded, paid_at, created_at, updated_at'
@@ -404,16 +406,16 @@ test('Account Contribution Normalization & Totals: refund-adjusted verified tota
   assert.equal(summary.totalVerifiedInr, 250);
   assert.equal(summary.successfulCount, 2);
 
-  // Mock fetchAccountContributionData against RLS-scoped queries
+  // Mock fetchAccountContributionData against RLS-scoped queries matching actual profiles (id, full_name, created_at)
   const queries = [];
-  const mockClient = {
+  const createMockClient = ({ fullName = 'Supporter' } = {}) => ({
     from: (table) => ({
       select: (cols) => ({
         eq: (col, val) => {
           queries.push({ table, cols, col, val });
           return {
             maybeSingle: async () => ({
-              data: { id: val, email: 'supporter@example.com', full_name: 'Supporter' },
+              data: { id: val, full_name: fullName, created_at: '2026-12-01T00:00:00Z' },
               error: null,
             }),
             order: async () => ({
@@ -439,15 +441,41 @@ test('Account Contribution Normalization & Totals: refund-adjusted verified tota
         },
       }),
     }),
-  };
+  });
 
-  const account = await fetchAccountContributionData(mockClient, 'user-123');
-  assert.equal(account.profile?.email, 'supporter@example.com');
+  const account = await fetchAccountContributionData(createMockClient(), 'user-123');
+  assert.equal(account.profile?.id, 'user-123');
+  assert.equal(account.profile?.fullName, 'Supporter');
+  assert.equal(account.profile?.createdAt, '2026-12-01T00:00:00Z');
   assert.equal(account.totalVerifiedInr, 100);
   assert.equal(account.successfulCount, 1);
   assert.equal(account.contributionError, null);
+  assert.deepEqual(account.errors, []);
+  assert.ok(queries.some((q) => q.table === 'profiles' && q.col === 'id' && q.cols === PROFILE_COLUMNS));
+  assert.ok(!queries.some((q) => q.table === 'profiles' && q.cols.includes('email')));
   assert.ok(queries.some((q) => q.table === 'contributions' && q.col === 'user_id' && q.cols === CONTRIBUTION_COLUMNS));
   assert.equal(queries.some((q) => q.table === 'subscriptions' || q.table === 'payments'), false);
+
+  // Nullable full_name handles null cleanly
+  const nullNameAccount = await fetchAccountContributionData(
+    createMockClient({ fullName: null }),
+    'user-null-name'
+  );
+  assert.equal(nullNameAccount.profile?.fullName, null);
+  assert.deepEqual(nullNameAccount.errors, []);
+
+  // Source guard: no profiles.email references anywhere in src/
+  const serviceSrc = fs.readFileSync(
+    path.join(websiteRoot, 'src/services/contributionService.ts'),
+    'utf8'
+  );
+  const accountSrc = fs.readFileSync(
+    path.join(websiteRoot, 'src/pages/AccountPage.tsx'),
+    'utf8'
+  );
+  assert.ok(!serviceSrc.includes("from('profiles').select('id, email"));
+  assert.ok(!accountSrc.includes('profile?.email'));
+  assert.ok(accountSrc.includes('user.email'));
 });
 
 test('Migration Verification: removed subscription dependencies, preserved downloads, duplicate submit guard, and clean Auth UI', () => {

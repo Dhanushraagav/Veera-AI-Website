@@ -25,6 +25,8 @@ export const CONTRIBUTION_PENDING_CAPTURE_MESSAGE =
 export const CONTRIBUTION_DELAYED_MESSAGE =
   'Your payment was submitted, and we are still waiting for confirmation in the database. Use Refresh Status shortly.';
 
+export const PROFILE_COLUMNS = 'id, full_name, created_at';
+
 export const CONTRIBUTION_COLUMNS =
   'id, user_id, amount_paise, currency, razorpay_order_id, razorpay_payment_id, status, payment_method, amount_refunded, paid_at, created_at, updated_at';
 
@@ -706,7 +708,7 @@ export async function fetchAccountContributionData(
   }
 
   const [profileRes, contribRes] = await Promise.all([
-    client.from('profiles').select('id, email, full_name, created_at').eq('id', userId).maybeSingle(),
+    client.from('profiles').select(PROFILE_COLUMNS).eq('id', userId).maybeSingle(),
     client
       .from('contributions')
       .select(CONTRIBUTION_COLUMNS)
@@ -721,8 +723,7 @@ export async function fetchAccountContributionData(
     const p = profileRes.data as Record<string, unknown>;
     profile = {
       id: asString(p.id) ?? userId,
-      email: asString(p.email),
-      fullName: asString(p.full_name ?? p.name),
+      fullName: asString(p.full_name),
       createdAt: asString(p.created_at),
     };
   }

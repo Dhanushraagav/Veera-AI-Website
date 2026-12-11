@@ -54,7 +54,6 @@ export interface VerifyContributionResponse {
 
 export interface ProfileSummary {
   id: string;
-  email: string | null;
   fullName: string | null;
   createdAt: string | null;
 }

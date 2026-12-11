@@ -159,6 +159,11 @@ export const AccountPage: React.FC<AccountPageProps> = ({ onRouteChange }) => {
   const contributions = accountData?.contributions ?? [];
   const totalVerifiedInr = accountData?.totalVerifiedInr ?? 0;
   const successfulCount = accountData?.successfulCount ?? 0;
+  const metadataFullName =
+    typeof user.user_metadata?.full_name === 'string' && user.user_metadata.full_name.trim()
+      ? user.user_metadata.full_name.trim()
+      : null;
+  const displayFullName = accountData?.profile?.fullName ?? metadataFullName;
 
   return (
     <section className="min-h-screen pt-28 pb-24 px-5 sm:px-8 bg-[#0C0C0C]">
@@ -238,12 +243,10 @@ export const AccountPage: React.FC<AccountPageProps> = ({ onRouteChange }) => {
                     Authenticated Account
                   </div>
                   <div className="text-sm font-medium text-[#FAFAFA] break-all">
-                    {accountData?.profile?.email || user.email || '—'}
+                    {user.email || '—'}
                   </div>
-                  {accountData?.profile?.fullName && (
-                    <div className="text-xs text-[#A3A3A3] truncate">
-                      {accountData.profile.fullName}
-                    </div>
+                  {displayFullName && (
+                    <div className="text-xs text-[#A3A3A3] truncate">{displayFullName}</div>
                   )}
                 </div>
               </div>
