@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { createContributionHandler } from '../supabase/functions/create-contribution/handler.ts';
 import { createVerifyContributionHandler } from '../supabase/functions/verify-contribution/handler.ts';
 import { createContributionWebhookHandler } from '../supabase/functions/contribution-webhook/handler.ts';
+import { createLiveContributionWebhookHandler } from '../supabase/functions/contribution-webhook-live/handler.ts';
 
 function signHmac(messageOrBuffer, secret) {
   return crypto.createHmac('sha256', secret).update(messageOrBuffer).digest('hex');
@@ -705,4 +706,265 @@ test('Backend contribution-webhook: composite (payment_mode, event_id) prevents 
     ),
     'Every lookup/update on contribution_webhook_events must scope by both payment_mode and event_id'
   );
+});
+
+test('Live Readiness Validation: credential isolation, authoritative mode resolution, webhook isolation, and kill-switch/rollback continuity', async () => {
+  const DUAL_ENV = {
+    SUPABASE_URL: 'https://mock.supabase.co',
+    SUPABASE_SERVICE_ROLE_KEY: 'mock_service_role_key',
+    RAZORPAY_KEY_ID: 'rzp_test_mock_key_id',
+    RAZORPAY_KEY_SECRET: 'mock_test_key_secret',
+    RAZORPAY_CONTRIBUTION_WEBHOOK_SECRET: 'mock_test_webhook_secret',
+    RAZORPAY_LIVE_KEY_ID: 'rzp_live_mock_key_id',
+    RAZORPAY_LIVE_KEY_SECRET: 'mock_live_key_secret',
+    RAZORPAY_LIVE_WEBHOOK_SECRET: 'mock_live_webhook_secret',
+    CONTRIBUTION_LIVE_ENABLED: 'false',
+  };
+
+  let liveEnabledFlag = 'false';
+  const authHeadersSeen = [];
+  const dbState = createInMemoryDb({
+    initialContributions: [
+      {
+        id: 'contrib-existing-test',
+        user_id: 'user-1',
+        amount_paise: 5000,
+        currency: 'INR',
+        razorpay_order_id: 'order_TestExisting01',
+        razorpay_payment_id: null,
+        payment_mode: 'test',
+        status: 'created',
+        amount_refunded: 0,
+      },
+      {
+        id: 'contrib-existing-live',
+        user_id: 'user-1',
+        amount_paise: 10000,
+        currency: 'INR',
+        razorpay_order_id: 'order_LiveExisting01',
+        razorpay_payment_id: null,
+        payment_mode: 'live',
+        status: 'created',
+        amount_refunded: 0,
+      },
+    ],
+  });
+
+  const getEnv = (name) => (name === 'CONTRIBUTION_LIVE_ENABLED' ? liveEnabledFlag : DUAL_ENV[name]);
+
+  const createHandler = createContributionHandler({
+    getEnv,
+    createDbClient: () => dbState.client,
+    fetchImpl: async (_url, init) => {
+      authHeadersSeen.push(init?.headers?.Authorization);
+      const parsed = JSON.parse(String(init?.body ?? '{}'));
+      const orderId =
+        authHeadersSeen[authHeadersSeen.length - 1] ===
+        `Basic ${btoa(`${DUAL_ENV.RAZORPAY_LIVE_KEY_ID}:${DUAL_ENV.RAZORPAY_LIVE_KEY_SECRET}`)}`
+          ? 'order_LiveCreated01'
+          : 'order_TestCreated01';
+      return new Response(
+        JSON.stringify({
+          id: orderId,
+          amount: parsed.amount,
+          currency: 'INR',
+          receipt: parsed.receipt,
+        }),
+        { status: 200 }
+      );
+    },
+    uuid: () => '00000000-0000-4000-8000-000000000099',
+  });
+
+  const verifyHandler = createVerifyContributionHandler({
+    getEnv,
+    createDbClient: () => dbState.client,
+    fetchImpl: async (url, init) => {
+      authHeadersSeen.push(init?.headers?.Authorization);
+      const id = String(url).split('/').pop();
+      const isLive = id === 'pay_LiveExisting01';
+      return new Response(
+        JSON.stringify({
+          id,
+          order_id: isLive ? 'order_LiveExisting01' : 'order_TestExisting01',
+          amount: isLive ? 10000 : 5000,
+          currency: 'INR',
+          status: 'captured',
+          method: 'upi',
+          amount_refunded: 0,
+        }),
+        { status: 200 }
+      );
+    },
+  });
+
+  const testWebhookHandler = createContributionWebhookHandler({
+    getEnv,
+    createDbClient: () => dbState.client,
+    fetchImpl: async () => new Response(JSON.stringify({}), { status: 200 }),
+  });
+
+  const liveWebhookHandler = createLiveContributionWebhookHandler({
+    getEnv,
+    createDbClient: () => dbState.client,
+    fetchImpl: async (url, init) => {
+      authHeadersSeen.push(init?.headers?.Authorization);
+      if (String(url).includes('/refunds/')) {
+        return new Response(
+          JSON.stringify({
+            id: 'rfnd_LiveExisting01',
+            payment_id: 'pay_LiveExisting01',
+            status: 'processed',
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          id: 'pay_LiveExisting01',
+          order_id: 'order_LiveExisting01',
+          amount: 10000,
+          currency: 'INR',
+          status: 'refunded',
+          method: 'upi',
+          amount_refunded: 10000,
+        }),
+        { status: 200 }
+      );
+    },
+  });
+
+  // 1. Kill switch OFF blocks new Live order creation (403) while Test order creation still works (200)
+  const blockedLiveOrder = await createHandler(
+    new Request('https://mock.supabase.co/functions/v1/create-contribution', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer valid-user-1', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount_paise: 10000, payment_mode: 'live' }),
+    })
+  );
+  assert.equal(blockedLiveOrder.status, 403);
+
+  const allowedTestOrder = await createHandler(
+    new Request('https://mock.supabase.co/functions/v1/create-contribution', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer valid-user-1', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount_paise: 5000, payment_mode: 'test' }),
+    })
+  );
+  assert.equal(allowedTestOrder.status, 200);
+  const testOrderBody = await allowedTestOrder.json();
+  assert.equal(testOrderBody.key_id, DUAL_ENV.RAZORPAY_KEY_ID);
+  assert.equal(testOrderBody.mode, 'test');
+
+  // 2. Enabling Live Mode uses RAZORPAY_LIVE_KEY_ID / RAZORPAY_LIVE_KEY_SECRET exclusively for live orders
+  liveEnabledFlag = 'true';
+  const liveOrderRes = await createHandler(
+    new Request('https://mock.supabase.co/functions/v1/create-contribution', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer valid-user-1', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount_paise: 10000, payment_mode: 'live' }),
+    })
+  );
+  assert.equal(liveOrderRes.status, 200);
+  const liveOrderBody = await liveOrderRes.json();
+  assert.equal(liveOrderBody.key_id, DUAL_ENV.RAZORPAY_LIVE_KEY_ID);
+  assert.equal(liveOrderBody.mode, 'live');
+  assert.equal(
+    authHeadersSeen[authHeadersSeen.length - 1],
+    `Basic ${btoa(`${DUAL_ENV.RAZORPAY_LIVE_KEY_ID}:${DUAL_ENV.RAZORPAY_LIVE_KEY_SECRET}`)}`
+  );
+
+  // 3. Flipping kill switch back OFF (rollback) blocks new Live orders again without interrupting verification/refunds
+  liveEnabledFlag = 'false';
+  const postRollbackLiveOrder = await createHandler(
+    new Request('https://mock.supabase.co/functions/v1/create-contribution', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer valid-user-1', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount_paise: 10000, payment_mode: 'live' }),
+    })
+  );
+  assert.equal(postRollbackLiveOrder.status, 403);
+
+  // 4. Authoritative mode resolution: verify-contribution rejects client mismatch and verifies existing Live row even with kill switch OFF
+  const mismatchVerify = await verifyHandler(
+    new Request('https://mock.supabase.co/functions/v1/verify-contribution', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer valid-user-1', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        razorpay_order_id: 'order_LiveExisting01',
+        razorpay_payment_id: 'pay_LiveExisting01',
+        razorpay_signature: signHmac('order_LiveExisting01|pay_LiveExisting01', DUAL_ENV.RAZORPAY_LIVE_KEY_SECRET),
+        payment_mode: 'test',
+      }),
+    })
+  );
+  assert.equal(mismatchVerify.status, 403);
+
+  const validLiveVerify = await verifyHandler(
+    new Request('https://mock.supabase.co/functions/v1/verify-contribution', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer valid-user-1', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        razorpay_order_id: 'order_LiveExisting01',
+        razorpay_payment_id: 'pay_LiveExisting01',
+        razorpay_signature: signHmac('order_LiveExisting01|pay_LiveExisting01', DUAL_ENV.RAZORPAY_LIVE_KEY_SECRET),
+      }),
+    })
+  );
+  assert.equal(validLiveVerify.status, 200);
+  const liveVerifyBody = await validLiveVerify.json();
+  assert.equal(liveVerifyBody.status, 'paid');
+
+  // 5. Dedicated webhook signature isolation + Live refund reconciliation with kill switch OFF
+  const refundPayload = JSON.stringify({
+    event: 'refund.processed',
+    payload: { refund: { entity: { id: 'rfnd_LiveExisting01', payment_id: 'pay_LiveExisting01' } } },
+  });
+
+  // Test webhook must reject Live-signed payload
+  const crossSignedToTest = await testWebhookHandler(
+    new Request('https://mock.supabase.co/functions/v1/contribution-webhook', {
+      method: 'POST',
+      headers: {
+        'x-razorpay-signature': signHmac(refundPayload, DUAL_ENV.RAZORPAY_LIVE_WEBHOOK_SECRET),
+        'x-razorpay-event-id': 'evt_live_cross_1',
+      },
+      body: refundPayload,
+    })
+  );
+  assert.equal(crossSignedToTest.status, 401);
+
+  // Live webhook must reject Test-signed payload
+  const crossSignedToLive = await liveWebhookHandler(
+    new Request('https://mock.supabase.co/functions/v1/contribution-webhook-live', {
+      method: 'POST',
+      headers: {
+        'x-razorpay-signature': signHmac(refundPayload, DUAL_ENV.RAZORPAY_CONTRIBUTION_WEBHOOK_SECRET),
+        'x-razorpay-event-id': 'evt_live_cross_2',
+      },
+      body: refundPayload,
+    })
+  );
+  assert.equal(crossSignedToLive.status, 401);
+
+  // Live webhook reconciles refund on existing Live order even while CONTRIBUTION_LIVE_ENABLED=false
+  const liveRefundRes = await liveWebhookHandler(
+    new Request('https://mock.supabase.co/functions/v1/contribution-webhook-live', {
+      method: 'POST',
+      headers: {
+        'x-razorpay-signature': signHmac(refundPayload, DUAL_ENV.RAZORPAY_LIVE_WEBHOOK_SECRET),
+        'x-razorpay-event-id': 'evt_live_refund_1',
+      },
+      body: refundPayload,
+    })
+  );
+  assert.equal(liveRefundRes.status, 200);
+
+  // Existing Test row remains completely untouched and preserved
+  const testRow = dbState.tables.contributions.find((r) => r.id === 'contrib-existing-test');
+  const liveRow = dbState.tables.contributions.find((r) => r.id === 'contrib-existing-live');
+  assert.equal(testRow.status, 'created');
+  assert.equal(testRow.payment_mode, 'test');
+  assert.equal(liveRow.status, 'refunded');
+  assert.equal(liveRow.amount_refunded, 10000);
 });

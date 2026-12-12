@@ -730,8 +730,19 @@ test('UI/UX Polish: Inter font, top-right toasts, redesigned Account Dashboard, 
   assert.ok(supportSectionSrc.includes('Preparing your payment...'));
   assert.ok(supportSectionSrc.includes('Checkout cancelled. No payment was made.'));
   assert.ok(supportSectionSrc.includes('Verifying your payment...'));
-  assert.ok(supportSectionSrc.includes('Thank you for supporting Veera AI!'));
+  assert.ok(!supportSectionSrc.includes('Thank you for supporting Veera AI!'));
+  assert.ok(supportSectionSrc.includes('ContributionThankYouModal'));
   assert.ok(supportSectionSrc.includes('Payment failed. Please try again.'));
+
+  const thankYouModalSrc = fs.readFileSync(
+    path.join(websiteRoot, 'src/components/ContributionThankYouModal.tsx'),
+    'utf8'
+  );
+  assert.ok(thankYouModalSrc.includes('Thank you from the heart!'));
+  assert.ok(thankYouModalSrc.includes('Your support means more than you know.'));
+  assert.ok(thankYouModalSrc.includes('Payment successful'));
+  assert.ok(thankYouModalSrc.includes('With gratitude, Team Veera AI'));
+  assert.ok(thankYouModalSrc.includes('useReducedMotion'));
 
   const spotlightSrc = fs.readFileSync(
     path.join(websiteRoot, 'src/components/SpotlightCard.tsx'),

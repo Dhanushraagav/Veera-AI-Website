@@ -73,15 +73,9 @@ export function createContributionHandler(deps: CreateContributionHandlerDeps) {
     try {
       const url = deps.getEnv("SUPABASE_URL");
       const serviceKey = deps.getEnv("SUPABASE_SERVICE_ROLE_KEY");
-      const keyId = deps.getEnv("RAZORPAY_KEY_ID");
-      const keySecret = deps.getEnv("RAZORPAY_KEY_SECRET");
 
-      if (!url || !serviceKey || !keyId || !keySecret) {
+      if (!url || !serviceKey) {
         return json({ error: "Configuration error" }, 500);
-      }
-
-      if (!keyId.startsWith("rzp_test_")) {
-        return json({ error: "Test mode required" }, 500);
       }
 
       const auth = req.headers.get("Authorization");
@@ -107,9 +101,39 @@ export function createContributionHandler(deps: CreateContributionHandlerDeps) {
       }
 
       const requestedMode = body?.payment_mode ?? "test";
-      if (requestedMode !== "test") {
+      if (requestedMode !== "test" && requestedMode !== "live") {
+        return json({ error: "Invalid payment mode" }, 400);
+      }
+
+      const liveEnabled =
+        (deps.getEnv("CONTRIBUTION_LIVE_ENABLED") ?? "").trim().toLowerCase() === "true";
+
+      if (requestedMode === "live" && !liveEnabled) {
         return json({ error: "Only Test Mode contributions are currently enabled" }, 403);
       }
+
+      const keyId =
+        requestedMode === "live"
+          ? deps.getEnv("RAZORPAY_LIVE_KEY_ID")
+          : deps.getEnv("RAZORPAY_KEY_ID");
+      const keySecret =
+        requestedMode === "live"
+          ? deps.getEnv("RAZORPAY_LIVE_KEY_SECRET")
+          : deps.getEnv("RAZORPAY_KEY_SECRET");
+
+      if (!keyId || !keySecret) {
+        return json({ error: "Configuration error" }, 500);
+      }
+
+      if (requestedMode === "test" && !keyId.startsWith("rzp_test_")) {
+        return json({ error: "Test mode required" }, 500);
+      }
+
+      if (requestedMode === "live" && !keyId.startsWith("rzp_live_")) {
+        return json({ error: "Live mode configuration error" }, 500);
+      }
+
+      const mode: "test" | "live" = requestedMode;
 
       const amount = body?.amount_paise;
       if (
@@ -145,7 +169,7 @@ export function createContributionHandler(deps: CreateContributionHandlerDeps) {
           .from("contributions")
           .select("id, razorpay_order_id, amount_paise, currency, status, payment_mode")
           .eq("user_id", user.id)
-          .eq("payment_mode", "test")
+          .eq("payment_mode", mode)
           .eq("idempotency_key", idempotencyKey)
           .maybeSingle();
 
@@ -183,7 +207,7 @@ export function createContributionHandler(deps: CreateContributionHandlerDeps) {
               key_id: keyId,
               name: "Veera AI",
               description: "Voluntary contribution",
-              mode: "test",
+              mode,
               reused: true,
             });
           }
@@ -196,7 +220,7 @@ export function createContributionHandler(deps: CreateContributionHandlerDeps) {
         .from("contributions")
         .select("id, razorpay_order_id, amount_paise, currency, status, created_at")
         .eq("user_id", user.id)
-        .eq("payment_mode", "test")
+        .eq("payment_mode", mode)
         .eq("status", "created")
         .eq("amount_paise", amount)
         .gte("created_at", recentCutoffIso)
@@ -218,7 +242,7 @@ export function createContributionHandler(deps: CreateContributionHandlerDeps) {
           key_id: keyId,
           name: "Veera AI",
           description: "Voluntary contribution",
-          mode: "test",
+          mode,
           reused: true,
         });
       }
@@ -229,7 +253,7 @@ export function createContributionHandler(deps: CreateContributionHandlerDeps) {
         user_id: user.id,
         amount_paise: amount,
         currency: "INR",
-        payment_mode: "test",
+        payment_mode: mode,
         status: "created",
       };
       if (idempotencyKey && supportsIdempotencyColumn) {
@@ -251,7 +275,7 @@ export function createContributionHandler(deps: CreateContributionHandlerDeps) {
             .from("contributions")
             .select("id, razorpay_order_id, amount_paise, currency, status")
             .eq("user_id", user.id)
-            .eq("payment_mode", "test")
+            .eq("payment_mode", mode)
             .eq("idempotency_key", idempotencyKey)
             .maybeSingle();
           if (
@@ -268,7 +292,7 @@ export function createContributionHandler(deps: CreateContributionHandlerDeps) {
               key_id: keyId,
               name: "Veera AI",
               description: "Voluntary contribution",
-              mode: "test",
+              mode,
               reused: true,
             });
           }
@@ -285,7 +309,7 @@ export function createContributionHandler(deps: CreateContributionHandlerDeps) {
           })
           .eq("id", contributionId)
           .eq("user_id", user.id)
-          .eq("payment_mode", "test")
+          .eq("payment_mode", mode)
           .eq("status", "created")
           .is("razorpay_order_id", null);
       }
@@ -345,7 +369,7 @@ export function createContributionHandler(deps: CreateContributionHandlerDeps) {
         })
         .eq("id", contributionId)
         .eq("user_id", user.id)
-        .eq("payment_mode", "test")
+        .eq("payment_mode", mode)
         .select("id")
         .single();
 
@@ -361,7 +385,7 @@ export function createContributionHandler(deps: CreateContributionHandlerDeps) {
         key_id: keyId,
         name: "Veera AI",
         description: "Voluntary contribution",
-        mode: "test",
+        mode,
       });
     } catch {
       return json({ error: "Unable to create contribution. Verify before retrying." }, 500);

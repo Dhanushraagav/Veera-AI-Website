@@ -10,6 +10,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { SpotlightCard } from '../components/SpotlightCard';
+import { ContributionThankYouModal } from '../components/ContributionThankYouModal';
 import { useAuth } from '../context/useAuth';
 import { useToast } from '../context/toastContextDef';
 import {
@@ -35,7 +36,7 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
   standalone = false,
 }) => {
   const { user, pendingContributionAmount, setPendingContributionAmount } = useAuth();
-  const { showToast } = useToast();
+  const { showToast, dismissToast } = useToast();
   const prefersReducedMotion = useReducedMotion();
 
   const initialIsPreset =
@@ -69,11 +70,22 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
     },
   });
 
+  const amountValidation = useMemo(() => {
+    if (selectedPreset === 'custom') {
+      return validateContributionAmount(customAmountInput);
+    }
+    return validateContributionAmount(selectedPreset);
+  }, [selectedPreset, customAmountInput]);
+
   const lastToastKeyRef = useRef<string>('');
+  const thankYouShownRef = useRef<boolean>(false);
+  const [thankYouOpen, setThankYouOpen] = useState<boolean>(false);
+  const [confirmedAmountInr, setConfirmedAmountInr] = useState<number | null>(null);
 
   useEffect(() => {
     if (phase === 'idle') {
       lastToastKeyRef.current = '';
+      thankYouShownRef.current = false;
       return;
     }
     const toastKey = `${phase}:${verificationAttempt}:${statusMessage ?? ''}`;
@@ -122,13 +134,12 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
         title: 'Checkout cancelled. No payment was made.',
       });
     } else if (phase === 'confirmed') {
-      showToast({
-        id: toastId,
-        type: 'success',
-        loading: false,
-        durationMs: 5000,
-        title: 'Thank you for supporting Veera AI!',
-      });
+      dismissToast(toastId);
+      if (!thankYouShownRef.current) {
+        thankYouShownRef.current = true;
+        setConfirmedAmountInr(amountValidation.amountInr ?? DEFAULT_CONTRIBUTION_AMOUNT_INR);
+        setThankYouOpen(true);
+      }
     } else if (phase === 'pending_capture' || phase === 'delayed') {
       showToast({
         id: toastId,
@@ -151,14 +162,7 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
             : undefined,
       });
     }
-  }, [paymentMode, phase, showToast, statusMessage, verificationAttempt]);
-
-  const amountValidation = useMemo(() => {
-    if (selectedPreset === 'custom') {
-      return validateContributionAmount(customAmountInput);
-    }
-    return validateContributionAmount(selectedPreset);
-  }, [selectedPreset, customAmountInput]);
+  }, [amountValidation.amountInr, dismissToast, paymentMode, phase, showToast, statusMessage, verificationAttempt]);
 
   const handleSelectPreset = (amount: number) => {
     setSelectedPreset(amount);
@@ -407,6 +411,13 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
           </SpotlightCard>
         </motion.div>
       </div>
+
+      <ContributionThankYouModal
+        isOpen={thankYouOpen}
+        amountInr={confirmedAmountInr}
+        paymentMode={paymentMode}
+        onClose={() => setThankYouOpen(false)}
+      />
     </section>
   );
 };

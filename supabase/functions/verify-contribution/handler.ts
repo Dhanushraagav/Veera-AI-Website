@@ -90,15 +90,9 @@ export function createVerifyContributionHandler(deps: VerifyContributionHandlerD
     try {
       const url = deps.getEnv("SUPABASE_URL");
       const serviceKey = deps.getEnv("SUPABASE_SERVICE_ROLE_KEY");
-      const keyId = deps.getEnv("RAZORPAY_KEY_ID");
-      const keySecret = deps.getEnv("RAZORPAY_KEY_SECRET");
 
-      if (!url || !serviceKey || !keyId || !keySecret) {
+      if (!url || !serviceKey) {
         return json({ error: "Configuration error" }, 500);
-      }
-
-      if (!keyId.startsWith("rzp_test_")) {
-        return json({ error: "Test mode required" }, 500);
       }
 
       const auth = req.headers.get("Authorization");
@@ -123,9 +117,9 @@ export function createVerifyContributionHandler(deps: VerifyContributionHandlerD
         return json({ error: "Invalid request body" }, 400);
       }
 
-      const requestedMode = body?.payment_mode ?? "test";
-      if (requestedMode !== "test") {
-        return json({ error: "Only Test Mode contributions are currently enabled" }, 403);
+      const requestedMode = body?.payment_mode;
+      if (requestedMode !== undefined && requestedMode !== "test" && requestedMode !== "live") {
+        return json({ error: "Invalid payment mode" }, 400);
       }
 
       const orderId = body?.razorpay_order_id;
@@ -147,7 +141,6 @@ export function createVerifyContributionHandler(deps: VerifyContributionHandlerD
         .select("*")
         .eq("razorpay_order_id", orderId)
         .eq("user_id", user.id)
-        .eq("payment_mode", "test")
         .maybeSingle();
 
       if (lookupError) {
@@ -156,6 +149,36 @@ export function createVerifyContributionHandler(deps: VerifyContributionHandlerD
 
       if (!contribution) {
         return json({ error: "Contribution not found" }, 404);
+      }
+
+      const mode = contribution.payment_mode;
+      if (mode !== "test" && mode !== "live") {
+        return json({ error: "Invalid contribution mode" }, 500);
+      }
+
+      if (requestedMode !== undefined && requestedMode !== mode) {
+        return json({ error: "Transaction mode mismatch" }, 403);
+      }
+
+      const keyId =
+        mode === "live"
+          ? deps.getEnv("RAZORPAY_LIVE_KEY_ID")
+          : deps.getEnv("RAZORPAY_KEY_ID");
+      const keySecret =
+        mode === "live"
+          ? deps.getEnv("RAZORPAY_LIVE_KEY_SECRET")
+          : deps.getEnv("RAZORPAY_KEY_SECRET");
+
+      if (!keyId || !keySecret) {
+        return json({ error: "Configuration error" }, 500);
+      }
+
+      if (mode === "test" && !keyId.startsWith("rzp_test_")) {
+        return json({ error: "Test mode required" }, 500);
+      }
+
+      if (mode === "live" && !keyId.startsWith("rzp_live_")) {
+        return json({ error: "Live mode configuration error" }, 500);
       }
 
       const validSignature = await verifySignature(
@@ -256,7 +279,7 @@ export function createVerifyContributionHandler(deps: VerifyContributionHandlerD
         })
         .eq("id", contribution.id)
         .eq("user_id", user.id)
-        .eq("payment_mode", "test")
+        .eq("payment_mode", mode)
         .in("status", ["created", "failed"])
         .select("id,status,amount_paise,currency")
         .maybeSingle();
@@ -275,7 +298,7 @@ export function createVerifyContributionHandler(deps: VerifyContributionHandlerD
           .select("id,status,amount_paise,currency,razorpay_payment_id")
           .eq("id", contribution.id)
           .eq("user_id", user.id)
-          .eq("payment_mode", "test")
+          .eq("payment_mode", mode)
           .maybeSingle();
 
         if (!recheckError && current && SETTLED_STATUSES.has(current.status)) {
