@@ -743,6 +743,18 @@ test('UI/UX Polish: Inter font, top-right toasts, redesigned Account Dashboard, 
   assert.ok(thankYouModalSrc.includes('Payment successful'));
   assert.ok(thankYouModalSrc.includes('With gratitude, Team Veera AI'));
   assert.ok(thankYouModalSrc.includes('useReducedMotion'));
+  assert.ok(!thankYouModalSrc.includes("'Live'"), 'Thank You modal must not render unnecessary Live badge');
+
+  assert.ok(supportSectionSrc.includes('max-w-[880px]'));
+  assert.ok(supportSectionSrc.includes('Small amount, big heart!'));
+  assert.ok(supportSectionSrc.includes('Someone give this legend a crown!'));
+
+  const downloadModalSrc = fs.readFileSync(
+    path.join(websiteRoot, 'src/components/SupportDownloadModal.tsx'),
+    'utf8'
+  );
+  assert.ok(downloadModalSrc.includes('max-w-[580px]'));
+  assert.ok(downloadModalSrc.includes('sm:whitespace-nowrap'));
 
   const spotlightSrc = fs.readFileSync(
     path.join(websiteRoot, 'src/components/SpotlightCard.tsx'),

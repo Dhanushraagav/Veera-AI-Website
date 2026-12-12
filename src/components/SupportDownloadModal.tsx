@@ -54,7 +54,7 @@ export function SupportDownloadModal() {
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: prefersReducedMotion ? 0.05 : 0.22, ease: [0.16, 1, 0.3, 1] }}
             onClick={(event) => event.stopPropagation()}
-            className="relative w-full max-w-md rounded-2xl border border-[#333333] bg-[#141414] p-6 sm:p-7 text-[#FAFAFA] shadow-2xl"
+            className="relative w-full max-w-[580px] rounded-2xl border border-[#333333] bg-[#141414] p-6 sm:p-8 text-[#FAFAFA] shadow-2xl"
           >
             <button
               type="button"
@@ -88,22 +88,22 @@ export function SupportDownloadModal() {
               </p>
             )}
 
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
               <button
                 type="button"
                 onClick={handleSupportClick}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#E5E5E5] px-4 py-3 text-sm font-semibold text-[#0C0C0C] transition-colors hover:bg-[#FAFAFA]"
+                className="inline-flex sm:flex-1 items-center justify-center gap-2 rounded-xl bg-[#E5E5E5] px-5 py-3.5 text-sm font-semibold text-[#0C0C0C] transition-colors hover:bg-[#FAFAFA] sm:whitespace-nowrap cursor-pointer"
               >
-                <Heart className="h-4 w-4" />
-                Support Veera AI
+                <Heart className="h-4 w-4 shrink-0" />
+                <span>Support Veera AI</span>
               </button>
               <button
                 type="button"
                 onClick={handleDownloadLater}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#333333] bg-[#1C1C1C] px-4 py-3 text-sm font-semibold text-[#FAFAFA] transition-colors hover:border-[#4D4D4D] hover:bg-[#242424]"
+                className="inline-flex sm:flex-1 items-center justify-center gap-2 rounded-xl border border-[#333333] bg-[#1C1C1C] px-5 py-3.5 text-sm font-semibold text-[#FAFAFA] transition-colors hover:border-[#4D4D4D] hover:bg-[#242424] sm:whitespace-nowrap cursor-pointer"
               >
-                <Download className="h-4 w-4" />
-                Donate Later &amp; Download
+                <Download className="h-4 w-4 shrink-0" />
+                <span>Donate Later &amp; Download</span>
               </button>
             </div>
 

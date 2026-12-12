@@ -211,15 +211,11 @@ export function ContributionThankYouModal({
             <div className="mt-6 rounded-xl border border-[#2A2A2A] bg-[#1A1A1A] p-5 space-y-2.5">
               <div className="flex items-center justify-center gap-2">
                 <span className="text-xs font-medium text-[#A3A3A3]">Your contribution</span>
-                <span
-                  className={`px-2 py-0.5 rounded-full border text-[10.5px] font-medium ${
-                    paymentMode === 'test'
-                      ? 'bg-[#F59E0B]/15 border-[#F59E0B]/35 text-[#FBBF24]'
-                      : 'bg-[#22C55E]/15 border-[#22C55E]/35 text-[#4ADE80]'
-                  }`}
-                >
-                  {paymentMode === 'test' ? 'Test Mode' : 'Live'}
-                </span>
+                {paymentMode === 'test' && (
+                  <span className="px-2 py-0.5 rounded-full border text-[10.5px] font-medium bg-[#F59E0B]/15 border-[#F59E0B]/35 text-[#FBBF24]">
+                    Test Mode
+                  </span>
+                )}
               </div>
 
               <div className="text-3xl sm:text-4xl font-bold tracking-tight text-[#4ADE80] tabular-nums">

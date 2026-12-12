@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
   Clock,
@@ -8,6 +8,7 @@ import {
   Lock,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import { SpotlightCard } from '../components/SpotlightCard';
 import { ContributionThankYouModal } from '../components/ContributionThankYouModal';
@@ -29,6 +30,43 @@ import type { WebsiteRoute } from '../types/contribution';
 interface SupportSectionProps {
   onRouteChange: (route: WebsiteRoute, options?: { contributionAmount?: number }) => void;
   standalone?: boolean;
+}
+
+interface ContributionDialogue {
+  key: string;
+  emoji: string;
+  text: string;
+  sparkles: boolean;
+}
+
+function getContributionDialogue(amountInr: number | null): ContributionDialogue {
+  if (amountInr === null || !Number.isFinite(amountInr) || amountInr < MIN_CONTRIBUTION_INR || amountInr > MAX_CONTRIBUTION_INR) {
+    return {
+      key: 'neutral',
+      emoji: '✨',
+      text: 'Choose any amount to support Veera AI.',
+      sparkles: false,
+    };
+  }
+  if (amountInr <= 29) {
+    return { key: '10-29', emoji: '🥹', text: 'Small amount, big heart!', sparkles: false };
+  }
+  if (amountInr <= 59) {
+    return { key: '30-59', emoji: '❤️', text: 'A little support, a whole lot of love!', sparkles: false };
+  }
+  if (amountInr <= 99) {
+    return { key: '60-99', emoji: '😄', text: 'Developer happiness unlocked!', sparkles: false };
+  }
+  if (amountInr <= 249) {
+    return { key: '100-249', emoji: '🥹', text: 'You just made our day!', sparkles: false };
+  }
+  if (amountInr <= 499) {
+    return { key: '250-499', emoji: '🔥', text: "Okay, you're officially awesome!", sparkles: true };
+  }
+  if (amountInr <= 999) {
+    return { key: '500-999', emoji: '🦸', text: 'Wait... are you our secret superhero?', sparkles: true };
+  }
+  return { key: '1000-10000', emoji: '👑', text: 'Someone give this legend a crown!', sparkles: true };
 }
 
 export const SupportSection: React.FC<SupportSectionProps> = ({
@@ -81,6 +119,33 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
   const thankYouShownRef = useRef<boolean>(false);
   const [thankYouOpen, setThankYouOpen] = useState<boolean>(false);
   const [confirmedAmountInr, setConfirmedAmountInr] = useState<number | null>(null);
+  const [hoveredAmount, setHoveredAmount] = useState<number | null>(null);
+  const [debouncedCustomAmount, setDebouncedCustomAmount] = useState<number | null>(() =>
+    pendingContributionAmount !== null && !initialIsPreset ? pendingContributionAmount : null
+  );
+
+  useEffect(() => {
+    if (selectedPreset !== 'custom') {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const check = validateContributionAmount(customAmountInput);
+      setDebouncedCustomAmount(check.valid ? check.amountInr : null);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [customAmountInput, selectedPreset]);
+
+  const activeDialogueAmount =
+    hoveredAmount !== null
+      ? hoveredAmount
+      : selectedPreset === 'custom'
+      ? debouncedCustomAmount
+      : selectedPreset;
+
+  const activeDialogue = useMemo(
+    () => getContributionDialogue(activeDialogueAmount),
+    [activeDialogueAmount]
+  );
 
   useEffect(() => {
     if (phase === 'idle') {
@@ -234,8 +299,9 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.5, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
+          className="max-w-[880px] mx-auto"
         >
-          <SpotlightCard className="p-7 sm:p-10 bg-[#141414] border-[#2E2E2E]" contentClassName="gap-7">
+          <SpotlightCard className="p-6 sm:p-10 bg-[#141414] border-[#2E2E2E]" contentClassName="gap-7">
             {!checkoutEnabled && (
               <div
                 role="status"
@@ -269,6 +335,8 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
                         whileHover={prefersReducedMotion ? undefined : { y: -2 }}
                         whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
                         onClick={() => handleSelectPreset(amount)}
+                        onMouseEnter={() => setHoveredAmount(amount)}
+                        onMouseLeave={() => setHoveredAmount((prev) => (prev === amount ? null : prev))}
                         aria-pressed={isSelected}
                         className={`px-4 py-3.5 rounded-xl border text-sm font-medium tabular-nums transition-colors cursor-pointer disabled:opacity-50 ${
                           isSelected
@@ -296,6 +364,46 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
                   >
                     Custom amount
                   </motion.button>
+                </div>
+
+                {/* Playful Animated Contribution Dialogue */}
+                <div className="min-h-[68px] flex items-center justify-center rounded-2xl border border-[#262626] bg-[#0F0F0F] px-4 py-3.5">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={activeDialogue.key}
+                      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
+                      transition={{ duration: prefersReducedMotion ? 0.05 : 0.2 }}
+                      className="flex items-center justify-center gap-2.5 text-center"
+                    >
+                      <motion.span
+                        aria-hidden="true"
+                        animate={
+                          prefersReducedMotion
+                            ? undefined
+                            : { y: [0, -3, 0], scale: [1, 1.08, 1] }
+                        }
+                        transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                        className="text-xl leading-none select-none shrink-0"
+                      >
+                        {activeDialogue.emoji}
+                      </motion.span>
+                      <span className="text-sm font-medium text-[#E5E5E5] leading-snug">
+                        {activeDialogue.text}
+                      </span>
+                      {activeDialogue.sparkles && !prefersReducedMotion && (
+                        <motion.span
+                          aria-hidden="true"
+                          animate={{ opacity: [0.6, 1, 0.6], rotate: [0, 10, -10, 0] }}
+                          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                          className="text-[#D4AF37] shrink-0"
+                        >
+                          <Sparkles className="w-4 h-4" />
+                        </motion.span>
+                      )}
+                    </motion.div>
+                  </AnimatePresence>
                 </div>
 
                 {/* Custom Amount Input */}
