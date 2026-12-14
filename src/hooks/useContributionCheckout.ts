@@ -11,6 +11,7 @@ import {
   CONTRIBUTION_SUCCESS_MESSAGE,
   checkContributionDbStatus,
   createRazorpayContributionOrder,
+  getOrCreateGuestSessionToken,
   loadRazorpayCheckoutScript,
   pollContributionConfirmation,
   validateContributionAmount,
@@ -144,7 +145,7 @@ export function useContributionCheckout(options: UseContributionCheckoutOptions 
   }, [paymentMode, setPendingContributionAmount, user]);
 
   const startContribution = useCallback(
-    async (amountInrInput: number | string) => {
+    async (amountInrInput: number | string, startOptions?: { asGuest?: boolean }) => {
       if (busyRef.current) {
         return;
       }
@@ -172,8 +173,10 @@ export function useContributionCheckout(options: UseContributionCheckoutOptions 
 
       const { data: sessionData } = await supabase.auth.getSession();
       const activeSession = sessionData.session;
+      const isGuestCheckout = Boolean(startOptions?.asGuest && (!user || !activeSession?.access_token));
+      const guestSessionToken = isGuestCheckout ? getOrCreateGuestSessionToken() : null;
 
-      if (!user || !activeSession?.access_token) {
+      if (!isGuestCheckout && (!user || !activeSession?.access_token)) {
         setPendingContributionAmount(validation.amountInr);
         onRequireAuthRef.current?.(validation.amountInr);
         return;
@@ -191,7 +194,8 @@ export function useContributionCheckout(options: UseContributionCheckoutOptions 
       const orderRes = await createRazorpayContributionOrder({
         client: supabase,
         amountPaise: validation.amountPaise,
-        accessToken: activeSession.access_token,
+        accessToken: isGuestCheckout ? null : activeSession?.access_token,
+        guestSessionToken,
         paymentMode,
       });
 
@@ -234,9 +238,11 @@ export function useContributionCheckout(options: UseContributionCheckoutOptions 
             (paymentMode === 'test'
               ? 'Voluntary Contribution (Test Mode)'
               : 'Voluntary Contribution'),
-          prefill: {
-            email: user.email ?? undefined,
-          },
+          prefill: user?.email
+            ? {
+                email: user.email,
+              }
+            : undefined,
           theme: {
             color: '#141414',
           },
@@ -260,7 +266,7 @@ export function useContributionCheckout(options: UseContributionCheckoutOptions 
               const { data: latestSession } = await supabase!.auth.getSession();
               const verifyToken = latestSession.session?.access_token;
 
-              if (!verifyToken) {
+              if (!isGuestCheckout && !verifyToken) {
                 busyRef.current = false;
                 setPhase('failed');
                 setStatusMessage(
@@ -277,7 +283,8 @@ export function useContributionCheckout(options: UseContributionCheckoutOptions 
                   razorpay_signature: response.razorpay_signature ?? '',
                   payment_mode: paymentMode,
                 },
-                accessToken: verifyToken,
+                accessToken: isGuestCheckout ? null : verifyToken,
+                guestSessionToken,
                 paymentMode,
               });
 
@@ -288,9 +295,23 @@ export function useContributionCheckout(options: UseContributionCheckoutOptions 
                 return;
               }
 
+              if (isGuestCheckout) {
+                busyRef.current = false;
+                if (verifyRes.ok && verifyRes.verified) {
+                  setPendingContributionAmount(null);
+                  setPhase('confirmed');
+                  setStatusMessage(CONTRIBUTION_SUCCESS_MESSAGE);
+                  onConfirmedRef.current?.();
+                } else {
+                  setPhase('pending_capture');
+                  setStatusMessage(CONTRIBUTION_PENDING_CAPTURE_MESSAGE);
+                }
+                return;
+              }
+
               await pollDatabaseConfirmation(
                 { contributionId: orderData.contribution_id, orderId: orderData.order_id },
-                user.id
+                user!.id
               );
             })();
           },

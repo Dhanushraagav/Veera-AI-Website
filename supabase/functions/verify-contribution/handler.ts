@@ -21,6 +21,15 @@ const allowedOrigins = new Set([
 ]);
 
 const SETTLED_STATUSES = new Set(["paid", "partially_refunded", "refunded"]);
+const GUEST_TOKEN_RE = /^[a-zA-Z0-9_-]{24,128}$/;
+
+async function sha256Hex(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
 
 async function verifySignature(
   message: string,
@@ -95,19 +104,20 @@ export function createVerifyContributionHandler(deps: VerifyContributionHandlerD
         return json({ error: "Configuration error" }, 500);
       }
 
-      const auth = req.headers.get("Authorization");
-      if (!auth?.startsWith("Bearer ")) {
-        return json({ error: "Login required" }, 401);
-      }
-
       const db = deps.createDbClient(url, serviceKey);
-      const {
-        data: { user },
-        error: authError,
-      } = await db.auth.getUser(auth.slice(7));
+      const auth = req.headers.get("Authorization");
+      let user: { id: string } | null = null;
 
-      if (authError || !user) {
-        return json({ error: "Invalid session" }, 401);
+      if (auth?.startsWith("Bearer ")) {
+        const {
+          data: { user: authUser },
+          error: authError,
+        } = await db.auth.getUser(auth.slice(7));
+
+        if (authError || !authUser) {
+          return json({ error: "Invalid session" }, 401);
+        }
+        user = authUser;
       }
 
       let body: Record<string, unknown>;
@@ -116,6 +126,19 @@ export function createVerifyContributionHandler(deps: VerifyContributionHandlerD
       } catch {
         return json({ error: "Invalid request body" }, 400);
       }
+
+      let guestTokenHash: string | null = null;
+      if (!user) {
+        const rawGuestToken =
+          typeof body?.guest_session_token === "string" ? body.guest_session_token.trim() : "";
+        if (!GUEST_TOKEN_RE.test(rawGuestToken)) {
+          return json({ error: "Login or valid guest session required" }, 401);
+        }
+        guestTokenHash = await sha256Hex(rawGuestToken);
+      }
+
+      const ownerCol = user ? "user_id" : "guest_token_hash";
+      const ownerVal = user ? user.id : guestTokenHash!;
 
       const requestedMode = body?.payment_mode;
       if (requestedMode !== undefined && requestedMode !== "test" && requestedMode !== "live") {
@@ -140,7 +163,7 @@ export function createVerifyContributionHandler(deps: VerifyContributionHandlerD
         .from("contributions")
         .select("*")
         .eq("razorpay_order_id", orderId)
-        .eq("user_id", user.id)
+        .eq(ownerCol, ownerVal)
         .maybeSingle();
 
       if (lookupError) {
@@ -278,7 +301,7 @@ export function createVerifyContributionHandler(deps: VerifyContributionHandlerD
           updated_at: nowIso,
         })
         .eq("id", contribution.id)
-        .eq("user_id", user.id)
+        .eq(ownerCol, ownerVal)
         .eq("payment_mode", mode)
         .in("status", ["created", "failed"])
         .select("id,status,amount_paise,currency")
@@ -297,7 +320,7 @@ export function createVerifyContributionHandler(deps: VerifyContributionHandlerD
           .from("contributions")
           .select("id,status,amount_paise,currency,razorpay_payment_id")
           .eq("id", contribution.id)
-          .eq("user_id", user.id)
+          .eq(ownerCol, ownerVal)
           .eq("payment_mode", mode)
           .maybeSingle();
 

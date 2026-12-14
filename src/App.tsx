@@ -19,6 +19,7 @@ import { AccountPage } from './pages/AccountPage';
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './context/useAuth';
 import { ToastProvider } from './context/ToastContext';
+import { useToast } from './context/toastContextDef';
 import { DownloadModalProvider } from './context/DownloadModalContext';
 import { ToastContainer } from './components/ToastContainer';
 import { SupportDownloadModal } from './components/SupportDownloadModal';
@@ -55,7 +56,30 @@ function resolveRouteFromLocation(): WebsiteRoute {
 
 const AppShell: React.FC = () => {
   const { isRecoveryMode, setPendingContributionAmount } = useAuth();
+  const { showToast } = useToast();
   const [activeRoute, setActiveRoute] = useState<WebsiteRoute>(() => resolveRouteFromLocation());
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const searchParams = new URLSearchParams(window.location.search);
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const oauthError = searchParams.get('error') ?? hashParams.get('error');
+    const oauthErrorDesc =
+      searchParams.get('error_description') ?? hashParams.get('error_description');
+
+    if (oauthError) {
+      const isCancelled = oauthError === 'access_denied';
+      showToast({
+        id: 'oauth-callback-error',
+        type: isCancelled ? 'warning' : 'error',
+        title: isCancelled ? 'Google sign-in was cancelled.' : 'Google sign-in failed',
+        message: isCancelled
+          ? undefined
+          : oauthErrorDesc || 'Unable to complete Google authentication. Please try again.',
+      });
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [showToast]);
 
   useEffect(() => {
     const handlePopState = () => {

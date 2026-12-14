@@ -968,3 +968,199 @@ test('Live Readiness Validation: credential isolation, authoritative mode resolu
   assert.equal(liveRow.status, 'refunded');
   assert.equal(liveRow.amount_refunded, 10000);
 });
+
+test('Guest Checkout: guest_token_hash ownership, rate limiting, and cross-owner isolation', async () => {
+  const GUEST_TOKEN = 'guest_session_token_abcdefghijklmnopqrstuvwxyz';
+  const OTHER_GUEST_TOKEN = 'other_guest_token_abcdefghijklmnopqrstuvwxyz';
+  let seq = 0;
+  const dbState = createInMemoryDb();
+
+  const createHandler = createContributionHandler({
+    getEnv: (name) => TEST_ENV[name],
+    createDbClient: () => dbState.client,
+    fetchImpl: async (_url, init) => {
+      const parsed = JSON.parse(String(init?.body ?? '{}'));
+      seq += 1;
+      return new Response(
+        JSON.stringify({
+          id: `order_Guest00${seq}`,
+          amount: parsed.amount,
+          currency: 'INR',
+          receipt: parsed.receipt,
+        }),
+        { status: 200 }
+      );
+    },
+    randomUuid: () => `00000000-0000-4000-8000-00000000010${seq + 1}`,
+  });
+
+  const verifyHandler = createVerifyContributionHandler({
+    getEnv: (name) => TEST_ENV[name],
+    createDbClient: () => dbState.client,
+    fetchImpl: async (url) => {
+      const id = String(url).split('/').pop();
+      return new Response(
+        JSON.stringify({
+          id,
+          order_id: 'order_Guest001',
+          amount: 3000,
+          currency: 'INR',
+          status: 'captured',
+          method: 'upi',
+          amount_refunded: 0,
+        }),
+        { status: 200 }
+      );
+    },
+  });
+
+  // 1. Missing or invalid guest token without Authorization is rejected (401)
+  const noTokenRes = await createHandler(
+    new Request('https://mock.supabase.co/functions/v1/create-contribution', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount_paise: 3000, payment_mode: 'test' }),
+    })
+  );
+  assert.equal(noTokenRes.status, 401);
+
+  // 2. Valid guest token creates guest-owned row (user_id: null, checkout_type: 'guest')
+  const guestCreateRes = await createHandler(
+    new Request('https://mock.supabase.co/functions/v1/create-contribution', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'guest_idem_0001' },
+      body: JSON.stringify({
+        amount_paise: 3000,
+        payment_mode: 'test',
+        guest_session_token: GUEST_TOKEN,
+      }),
+    })
+  );
+  assert.equal(guestCreateRes.status, 200);
+  const createdRow = dbState.tables.contributions[0];
+  assert.equal(createdRow.user_id, null);
+  assert.equal(createdRow.checkout_type, 'guest');
+  assert.ok(typeof createdRow.guest_token_hash === 'string' && createdRow.guest_token_hash.length === 64);
+
+  // 3. Another guest token or authenticated user cannot verify this guest order (404)
+  const wrongGuestVerify = await verifyHandler(
+    new Request('https://mock.supabase.co/functions/v1/verify-contribution', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        razorpay_order_id: 'order_Guest001',
+        razorpay_payment_id: 'pay_Guest001',
+        razorpay_signature: signHmac('order_Guest001|pay_Guest001', TEST_ENV.RAZORPAY_KEY_SECRET),
+        payment_mode: 'test',
+        guest_session_token: OTHER_GUEST_TOKEN,
+      }),
+    })
+  );
+  assert.equal(wrongGuestVerify.status, 404);
+
+  // 4. Matching guest token verifies cleanly (200)
+  const validGuestVerify = await verifyHandler(
+    new Request('https://mock.supabase.co/functions/v1/verify-contribution', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        razorpay_order_id: 'order_Guest001',
+        razorpay_payment_id: 'pay_Guest001',
+        razorpay_signature: signHmac('order_Guest001|pay_Guest001', TEST_ENV.RAZORPAY_KEY_SECRET),
+        payment_mode: 'test',
+        guest_session_token: GUEST_TOKEN,
+      }),
+    })
+  );
+  assert.equal(validGuestVerify.status, 200);
+  assert.equal(dbState.tables.contributions[0].status, 'paid');
+
+  // 5. Rate limiting: max 5 guest orders per 10 minutes -> 6th returns 429
+  for (let i = 2; i <= 5; i += 1) {
+    const r = await createHandler(
+      new Request('https://mock.supabase.co/functions/v1/create-contribution', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': `guest_idem_000${i}` },
+        body: JSON.stringify({
+          amount_paise: 3000,
+          payment_mode: 'test',
+          guest_session_token: GUEST_TOKEN,
+        }),
+      })
+    );
+    assert.equal(r.status, 200);
+  }
+
+  const rateLimitedRes = await createHandler(
+    new Request('https://mock.supabase.co/functions/v1/create-contribution', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'guest_idem_0006' },
+      body: JSON.stringify({
+        amount_paise: 3000,
+        payment_mode: 'test',
+        guest_session_token: GUEST_TOKEN,
+      }),
+    })
+  );
+  assert.equal(rateLimitedRes.status, 429);
+
+  // 6. IP-based rate limit prevents bypass via repeated guest_session_token regeneration
+  const ipCounts = new Map();
+  const rpcDbClient = {
+    ...dbState.client,
+    rpc: async (_fn, args) => {
+      const next = (ipCounts.get(args.p_scope_key) ?? 0) + 1;
+      ipCounts.set(args.p_scope_key, next);
+      return { data: next <= args.p_max_requests, error: null };
+    },
+  };
+  const rpcCreateHandler = createContributionHandler({
+    getEnv: (name) => TEST_ENV[name],
+    createDbClient: () => rpcDbClient,
+    fetchImpl: async (_url, init) => {
+      const parsed = JSON.parse(String(init?.body ?? '{}'));
+      seq += 1;
+      return new Response(
+        JSON.stringify({
+          id: `order_GuestIp00${seq}`,
+          amount: parsed.amount,
+          currency: 'INR',
+          receipt: parsed.receipt,
+        }),
+        { status: 200 }
+      );
+    },
+  });
+  for (let i = 1; i <= 10; i += 1) {
+    const r = await rpcCreateHandler(
+      new Request('https://mock.supabase.co/functions/v1/create-contribution', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'cf-connecting-ip': '203.0.113.42',
+        },
+        body: JSON.stringify({
+          amount_paise: 3000,
+          payment_mode: 'test',
+          guest_session_token: `regenerated_guest_token_${String(i).padStart(8, '0')}`,
+        }),
+      })
+    );
+    assert.equal(r.status, 200);
+  }
+  const ipBlockedRes = await rpcCreateHandler(
+    new Request('https://mock.supabase.co/functions/v1/create-contribution', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'cf-connecting-ip': '203.0.113.42',
+      },
+      body: JSON.stringify({
+        amount_paise: 3000,
+        payment_mode: 'test',
+        guest_session_token: 'regenerated_guest_token_00000011',
+      }),
+    })
+  );
+  assert.equal(ipBlockedRes.status, 429);
+});

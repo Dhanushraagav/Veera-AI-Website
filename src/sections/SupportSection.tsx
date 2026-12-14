@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { SpotlightCard } from '../components/SpotlightCard';
 import { ContributionThankYouModal } from '../components/ContributionThankYouModal';
+import { GuestCheckoutModal } from '../components/GuestCheckoutModal';
 import { useAuth } from '../context/useAuth';
 import { useToast } from '../context/toastContextDef';
 import {
@@ -73,7 +74,7 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
   onRouteChange,
   standalone = false,
 }) => {
-  const { user, pendingContributionAmount, setPendingContributionAmount } = useAuth();
+  const { user, pendingContributionAmount, setPendingContributionAmount, signInWithGoogle } = useAuth();
   const { showToast, dismissToast } = useToast();
   const prefersReducedMotion = useReducedMotion();
 
@@ -118,6 +119,7 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
   const lastToastKeyRef = useRef<string>('');
   const thankYouShownRef = useRef<boolean>(false);
   const [thankYouOpen, setThankYouOpen] = useState<boolean>(false);
+  const [guestModalOpen, setGuestModalOpen] = useState<boolean>(false);
   const [confirmedAmountInr, setConfirmedAmountInr] = useState<number | null>(null);
   const [hoveredAmount, setHoveredAmount] = useState<number | null>(null);
   const [debouncedCustomAmount, setDebouncedCustomAmount] = useState<number | null>(() =>
@@ -255,7 +257,7 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
 
     if (!user) {
       setPendingContributionAmount(amountValidation.amountInr);
-      onRouteChange('login', { contributionAmount: amountValidation.amountInr });
+      setGuestModalOpen(true);
       return;
     }
 
@@ -525,6 +527,38 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
         amountInr={confirmedAmountInr}
         paymentMode={paymentMode}
         onClose={() => setThankYouOpen(false)}
+      />
+
+      <GuestCheckoutModal
+        isOpen={guestModalOpen}
+        amountInr={amountValidation.valid ? amountValidation.amountInr : DEFAULT_CONTRIBUTION_AMOUNT_INR}
+        onClose={() => setGuestModalOpen(false)}
+        onContinueAsGuest={() => {
+          setGuestModalOpen(false);
+          if (amountValidation.valid && amountValidation.amountInr !== null) {
+            void startContribution(amountValidation.amountInr, { asGuest: true });
+          }
+        }}
+        onContinueWithGoogle={() => {
+          setGuestModalOpen(false);
+          void signInWithGoogle().then((res) => {
+            if (!res.ok) {
+              showToast({
+                type: 'error',
+                title: 'Google sign-in failed',
+                message: res.error ?? 'Unable to start Google sign-in.',
+              });
+            }
+          });
+        }}
+        onSignInWithEmail={() => {
+          setGuestModalOpen(false);
+          if (amountValidation.valid && amountValidation.amountInr !== null) {
+            onRouteChange('login', { contributionAmount: amountValidation.amountInr });
+          } else {
+            onRouteChange('login');
+          }
+        }}
       />
     </section>
   );

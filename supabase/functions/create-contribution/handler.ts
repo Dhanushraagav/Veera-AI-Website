@@ -6,6 +6,7 @@ export interface CreateContributionDbClient {
     }>;
   };
   from: (table: string) => any;
+  rpc?: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message?: string } | null }>;
 }
 
 export interface CreateContributionHandlerDeps {
@@ -22,6 +23,23 @@ const allowedOrigins = new Set([
 ]);
 
 const IDEMPOTENCY_KEY_RE = /^[a-zA-Z0-9_-]{8,128}$/;
+const GUEST_TOKEN_RE = /^[a-zA-Z0-9_-]{24,128}$/;
+const GUEST_RATE_LIMIT_MAX = 5;
+const GUEST_IP_RATE_LIMIT_MAX = 10;
+const GUEST_RATE_LIMIT_WINDOW_MS = 10 * 60_000;
+
+function extractClientIp(req: Request): string | null {
+  const cfIp = req.headers.get("cf-connecting-ip")?.trim();
+  return cfIp || null;
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
 
 function isMissingColumnError(error: { code?: string; message?: string } | null | undefined): boolean {
   if (!error) return false;
@@ -78,19 +96,20 @@ export function createContributionHandler(deps: CreateContributionHandlerDeps) {
         return json({ error: "Configuration error" }, 500);
       }
 
-      const auth = req.headers.get("Authorization");
-      if (!auth?.startsWith("Bearer ")) {
-        return json({ error: "Login required" }, 401);
-      }
-
       const db = deps.createDbClient(url, serviceKey);
-      const {
-        data: { user },
-        error: authError,
-      } = await db.auth.getUser(auth.slice(7));
+      const auth = req.headers.get("Authorization");
+      let user: { id: string } | null = null;
 
-      if (authError || !user) {
-        return json({ error: "Invalid session" }, 401);
+      if (auth?.startsWith("Bearer ")) {
+        const {
+          data: { user: authUser },
+          error: authError,
+        } = await db.auth.getUser(auth.slice(7));
+
+        if (authError || !authUser) {
+          return json({ error: "Invalid session" }, 401);
+        }
+        user = authUser;
       }
 
       let body: Record<string, unknown>;
@@ -99,6 +118,20 @@ export function createContributionHandler(deps: CreateContributionHandlerDeps) {
       } catch {
         return json({ error: "Invalid request body" }, 400);
       }
+
+      let guestTokenHash: string | null = null;
+      if (!user) {
+        const rawGuestToken =
+          typeof body?.guest_session_token === "string" ? body.guest_session_token.trim() : "";
+        if (!GUEST_TOKEN_RE.test(rawGuestToken)) {
+          return json({ error: "Login or valid guest session required" }, 401);
+        }
+        guestTokenHash = await sha256Hex(rawGuestToken);
+      }
+
+      const ownerCol = user ? "user_id" : "guest_token_hash";
+      const ownerVal = user ? user.id : guestTokenHash!;
+      const checkoutType: "authenticated" | "guest" = user ? "authenticated" : "guest";
 
       const requestedMode = body?.payment_mode ?? "test";
       if (requestedMode !== "test" && requestedMode !== "live") {
@@ -168,7 +201,7 @@ export function createContributionHandler(deps: CreateContributionHandlerDeps) {
         const { data: existingByKey, error: keyErr } = await db
           .from("contributions")
           .select("id, razorpay_order_id, amount_paise, currency, status, payment_mode")
-          .eq("user_id", user.id)
+          .eq(ownerCol, ownerVal)
           .eq("payment_mode", mode)
           .eq("idempotency_key", idempotencyKey)
           .maybeSingle();
@@ -219,7 +252,7 @@ export function createContributionHandler(deps: CreateContributionHandlerDeps) {
       const { data: recentPending } = await db
         .from("contributions")
         .select("id, razorpay_order_id, amount_paise, currency, status, created_at")
-        .eq("user_id", user.id)
+        .eq(ownerCol, ownerVal)
         .eq("payment_mode", mode)
         .eq("status", "created")
         .eq("amount_paise", amount)
@@ -247,10 +280,62 @@ export function createContributionHandler(deps: CreateContributionHandlerDeps) {
         });
       }
 
+      // 3. Concurrency-safe guest rate limiting (per guest_token_hash AND per client IP hash)
+      if (!user && guestTokenHash) {
+        let rateLimited = false;
+        if (typeof db.rpc === "function") {
+          const { data: tokenAllowed, error: tokenRpcErr } = await db.rpc(
+            "check_and_increment_guest_rate_limit",
+            {
+              p_scope_key: `token:${guestTokenHash}`,
+              p_window_seconds: 600,
+              p_max_requests: GUEST_RATE_LIMIT_MAX,
+            }
+          );
+          if (!tokenRpcErr && tokenAllowed === false) {
+            rateLimited = true;
+          }
+
+          const clientIp = extractClientIp(req);
+          if (!rateLimited && clientIp) {
+            const ipHash = await sha256Hex(clientIp);
+            const { data: ipAllowed, error: ipRpcErr } = await db.rpc(
+              "check_and_increment_guest_rate_limit",
+              {
+                p_scope_key: `ip:${ipHash}`,
+                p_window_seconds: 600,
+                p_max_requests: GUEST_IP_RATE_LIMIT_MAX,
+              }
+            );
+            if (!ipRpcErr && ipAllowed === false) {
+              rateLimited = true;
+            }
+          }
+        } else {
+          const rateCutoffIso = new Date(nowFn().getTime() - GUEST_RATE_LIMIT_WINDOW_MS).toISOString();
+          const { data: recentGuestOrders } = await db
+            .from("contributions")
+            .select("id")
+            .eq("guest_token_hash", guestTokenHash)
+            .eq("payment_mode", mode)
+            .gte("created_at", rateCutoffIso);
+
+          if (Array.isArray(recentGuestOrders) && recentGuestOrders.length >= GUEST_RATE_LIMIT_MAX) {
+            rateLimited = true;
+          }
+        }
+
+        if (rateLimited) {
+          return json({ error: "Too many guest checkout attempts. Please wait a few minutes." }, 429);
+        }
+      }
+
       const contributionId = uuidFn();
       const insertPayload: Record<string, unknown> = {
         id: contributionId,
-        user_id: user.id,
+        user_id: user ? user.id : null,
+        checkout_type: checkoutType,
+        guest_token_hash: guestTokenHash,
         amount_paise: amount,
         currency: "INR",
         payment_mode: mode,
@@ -274,7 +359,7 @@ export function createContributionHandler(deps: CreateContributionHandlerDeps) {
           const { data: raced } = await db
             .from("contributions")
             .select("id, razorpay_order_id, amount_paise, currency, status")
-            .eq("user_id", user.id)
+            .eq(ownerCol, ownerVal)
             .eq("payment_mode", mode)
             .eq("idempotency_key", idempotencyKey)
             .maybeSingle();
@@ -308,7 +393,7 @@ export function createContributionHandler(deps: CreateContributionHandlerDeps) {
             updated_at: nowFn().toISOString(),
           })
           .eq("id", contributionId)
-          .eq("user_id", user.id)
+          .eq(ownerCol, ownerVal)
           .eq("payment_mode", mode)
           .eq("status", "created")
           .is("razorpay_order_id", null);
@@ -368,7 +453,7 @@ export function createContributionHandler(deps: CreateContributionHandlerDeps) {
           updated_at: nowFn().toISOString(),
         })
         .eq("id", contributionId)
-        .eq("user_id", user.id)
+        .eq(ownerCol, ownerVal)
         .eq("payment_mode", mode)
         .select("id")
         .single();

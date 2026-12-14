@@ -23,6 +23,7 @@ export interface AuthContextValue {
     fullName?: string;
   }) => Promise<AuthActionResult>;
   signIn: (params: { email: string; password: string }) => Promise<AuthActionResult>;
+  signInWithGoogle: () => Promise<AuthActionResult>;
   signOut: () => Promise<void>;
   resetPasswordRequest: (email: string) => Promise<AuthActionResult>;
   updatePassword: (newPassword: string) => Promise<AuthActionResult>;

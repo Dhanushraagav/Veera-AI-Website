@@ -168,6 +168,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     []
   );
 
+  const signInWithGoogle = useCallback(async (): Promise<AuthActionResult> => {
+    if (!supabase) {
+      return { ok: false, error: SUPABASE_ENV_CONFIG.configError ?? 'Auth unavailable.' };
+    }
+    const targetPath = pendingContributionAmountState ? '/support' : '/account';
+    const redirectTo =
+      typeof window !== 'undefined' ? `${window.location.origin}${targetPath}` : undefined;
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo,
+        scopes: 'openid email profile',
+      },
+    });
+    if (error) {
+      return { ok: false, error: mapFriendlyAuthError(error.message) };
+    }
+    return { ok: true };
+  }, [pendingContributionAmountState]);
+
   const signOut = useCallback(async () => {
     setPendingContributionAmount(null);
     if (supabase) {
@@ -225,6 +245,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setPendingContributionAmount,
         signUp,
         signIn,
+        signInWithGoogle,
         signOut,
         resetPasswordRequest,
         updatePassword,

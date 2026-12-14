@@ -328,17 +328,40 @@ export function loadRazorpayCheckoutScript(): Promise<RazorpayConstructor> {
  * Requested `payment_mode` is an untrusted client preference; backend authorization and server-side
  * Live Mode controls remain authoritative, and returned credentials are checked against `requestedMode`.
  */
+export function getOrCreateGuestSessionToken(): string {
+  const storageKey = 'veera_guest_session_token';
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      const existing = sessionStorage.getItem(storageKey);
+      if (existing && /^[a-zA-Z0-9_-]{24,128}$/.test(existing)) {
+        return existing;
+      }
+      const generated =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID().replace(/-/g, '')
+          : `${Date.now().toString(36)}_${Math.random().toString(36).slice(2).padEnd(20, '0')}`;
+      sessionStorage.setItem(storageKey, generated);
+      return generated;
+    }
+  } catch {
+    // Ignore restricted storage
+  }
+  return `guest_${Date.now().toString(36)}_${Math.random().toString(36).slice(2).padEnd(18, '0')}`;
+}
+
 export async function createRazorpayContributionOrder(params: {
   client: Pick<SupabaseClient, 'functions'>;
   amountPaise: number;
-  accessToken: string | null | undefined;
+  accessToken?: string | null | undefined;
+  guestSessionToken?: string | null | undefined;
   paymentMode?: PaymentMode;
   expectedMode?: PaymentMode;
 }): Promise<CreateContributionOutcome> {
   const expectedMode: PaymentMode =
     (params.paymentMode ?? params.expectedMode) === 'live' ? 'live' : 'test';
   const accessToken = params.accessToken?.trim();
-  if (!accessToken) {
+  const guestSessionToken = params.guestSessionToken?.trim();
+  if (!accessToken && !guestSessionToken) {
     return {
       ok: false,
       code: 'AUTH_REQUIRED',
@@ -365,10 +388,15 @@ export async function createRazorpayContributionOrder(params: {
         body: {
           amount_paise: params.amountPaise,
           payment_mode: expectedMode,
+          ...(accessToken ? {} : { guest_session_token: guestSessionToken }),
         },
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
+        ...(accessToken
+          ? {
+              headers: {
+                Authorization: `Bearer ${accessToken}`,
+              },
+            }
+          : {}),
       }
     );
 
@@ -453,13 +481,15 @@ export async function createRazorpayContributionOrder(params: {
 export async function verifyRazorpayContribution(params: {
   client: Pick<SupabaseClient, 'functions'>;
   payload: VerifyContributionRequest;
-  accessToken: string | null | undefined;
+  accessToken?: string | null | undefined;
+  guestSessionToken?: string | null | undefined;
   paymentMode?: PaymentMode;
 }): Promise<VerifyContributionOutcome> {
   const requestedMode: PaymentMode =
     (params.paymentMode ?? params.payload.payment_mode) === 'live' ? 'live' : 'test';
   const accessToken = params.accessToken?.trim();
-  if (!accessToken) {
+  const guestSessionToken = params.guestSessionToken?.trim();
+  if (!accessToken && !guestSessionToken) {
     return {
       ok: false,
       verified: false,
@@ -490,10 +520,15 @@ export async function verifyRazorpayContribution(params: {
           razorpay_payment_id: paymentId,
           razorpay_signature: signature,
           payment_mode: requestedMode,
+          ...(accessToken ? {} : { guest_session_token: guestSessionToken }),
         },
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
+        ...(accessToken
+          ? {
+              headers: {
+                Authorization: `Bearer ${accessToken}`,
+              },
+            }
+          : {}),
       }
     );
 

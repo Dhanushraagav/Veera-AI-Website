@@ -794,4 +794,23 @@ test('UI/UX Polish: Inter font, top-right toasts, redesigned Account Dashboard, 
     assert.ok(fileSrc.includes('openDownloadModal'), `${relPath} must wire openDownloadModal`);
     assert.ok(fileSrc.includes('SITE_CONFIG.DOWNLOAD_URL'), `${relPath} must preserve DOWNLOAD_URL`);
   }
+
+  const authContextSrc = fs.readFileSync(
+    path.join(websiteRoot, 'src/context/AuthContext.tsx'),
+    'utf8'
+  );
+  assert.ok(authContextSrc.includes('signInWithGoogle'));
+  assert.ok(authContextSrc.includes("provider: 'google'"));
+  assert.ok(authContextSrc.includes("scopes: 'openid email profile'"));
+  assert.ok(authContextSrc.includes('veera_pending_contribution_inr'));
+  assert.ok(authSrc.includes('Continue with Google'));
+
+  const guestModalSrc = fs.readFileSync(
+    path.join(websiteRoot, 'src/components/GuestCheckoutModal.tsx'),
+    'utf8'
+  );
+  assert.ok(guestModalSrc.includes('Continue as Guest'));
+  assert.ok(!guestModalSrc.includes('Continue with Google'));
+  assert.ok(guestModalSrc.includes('Sign in with Email'));
+  assert.ok(supportSectionSrc.includes('GuestCheckoutModal'));
 });
