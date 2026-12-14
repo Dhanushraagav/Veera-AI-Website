@@ -1,12 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { CheckCircle2, X } from 'lucide-react';
+import { CheckCircle2, Download, X } from 'lucide-react';
+import type { DownloadTarget } from '../context/downloadModalContextDef';
 import type { PaymentMode } from '../types/contribution';
 
 interface ContributionThankYouModalProps {
   isOpen: boolean;
   amountInr: number | null;
   paymentMode: PaymentMode;
+  downloadTarget?: DownloadTarget | null;
+  onDownloadAgain?: (target: DownloadTarget) => void;
   onClose: () => void;
 }
 
@@ -25,6 +28,8 @@ export function ContributionThankYouModal({
   isOpen,
   amountInr,
   paymentMode,
+  downloadTarget,
+  onDownloadAgain,
   onClose,
 }: ContributionThankYouModalProps) {
   const prefersReducedMotion = useReducedMotion();
@@ -235,6 +240,27 @@ export function ContributionThankYouModal({
               You&apos;re helping us keep Veera AI free for everyone. Every little contribution
               makes a difference.
             </p>
+
+            {downloadTarget && (
+              <div className="mt-4 rounded-xl border border-[#2A2A2A] bg-[#181818] px-4 py-3 space-y-2">
+                <p className="text-xs font-semibold text-[#FAFAFA]">
+                  Thank you for supporting Veera AI! ❤️
+                </p>
+                <p className="text-xs text-[#A3A3A3]">
+                  Your download is starting automatically.
+                </p>
+                {onDownloadAgain && (
+                  <button
+                    type="button"
+                    onClick={() => onDownloadAgain(downloadTarget)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#333333] bg-[#1C1C1C] px-3 py-1.5 text-xs font-medium text-[#E5E5E5] transition-colors hover:border-[#4D4D4D] hover:bg-[#242424] cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Download Again</span>
+                  </button>
+                )}
+              </div>
+            )}
 
             <p className="mt-4 text-sm font-semibold text-[#FAFAFA]">
               With gratitude, Team Veera AI ❤️

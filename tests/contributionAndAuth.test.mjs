@@ -813,4 +813,16 @@ test('UI/UX Polish: Inter font, top-right toasts, redesigned Account Dashboard, 
   assert.ok(!guestModalSrc.includes('Continue with Google'));
   assert.ok(guestModalSrc.includes('Sign in with Email'));
   assert.ok(supportSectionSrc.includes('GuestCheckoutModal'));
+
+  const downloadCtxSrc = fs.readFileSync(
+    path.join(websiteRoot, 'src/context/DownloadModalContext.tsx'),
+    'utf8'
+  );
+  assert.ok(downloadCtxSrc.includes('savePendingDownloadIntent'));
+  assert.ok(downloadCtxSrc.includes('readPendingDownloadIntent'));
+  assert.ok(downloadCtxSrc.includes('clearPendingDownloadIntent'));
+  assert.ok(downloadCtxSrc.includes('PENDING_DOWNLOAD_TTL_MS'));
+  assert.ok(thankYouModalSrc.includes('Your download is starting automatically.'));
+  assert.ok(thankYouModalSrc.includes('Download Again'));
+  assert.ok(supportSectionSrc.includes('autoDownloadTriggeredRef'));
 });

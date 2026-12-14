@@ -14,6 +14,11 @@ import { SpotlightCard } from '../components/SpotlightCard';
 import { ContributionThankYouModal } from '../components/ContributionThankYouModal';
 import { GuestCheckoutModal } from '../components/GuestCheckoutModal';
 import { useAuth } from '../context/useAuth';
+import { useDownloadModal, type DownloadTarget } from '../context/downloadModalContextDef';
+import {
+  clearPendingDownloadIntent,
+  readPendingDownloadIntent,
+} from '../context/DownloadModalContext';
 import { useToast } from '../context/toastContextDef';
 import {
   CONTRIBUTION_CHECKOUT_DISABLED_MESSAGE,
@@ -75,6 +80,7 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
   standalone = false,
 }) => {
   const { user, pendingContributionAmount, setPendingContributionAmount, signInWithGoogle } = useAuth();
+  const { triggerDirectDownload } = useDownloadModal();
   const { showToast, dismissToast } = useToast();
   const prefersReducedMotion = useReducedMotion();
 
@@ -118,9 +124,11 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
 
   const lastToastKeyRef = useRef<string>('');
   const thankYouShownRef = useRef<boolean>(false);
+  const autoDownloadTriggeredRef = useRef<boolean>(false);
   const [thankYouOpen, setThankYouOpen] = useState<boolean>(false);
   const [guestModalOpen, setGuestModalOpen] = useState<boolean>(false);
   const [confirmedAmountInr, setConfirmedAmountInr] = useState<number | null>(null);
+  const [confirmedDownloadTarget, setConfirmedDownloadTarget] = useState<DownloadTarget | null>(null);
   const [hoveredAmount, setHoveredAmount] = useState<number | null>(null);
   const [debouncedCustomAmount, setDebouncedCustomAmount] = useState<number | null>(() =>
     pendingContributionAmount !== null && !initialIsPreset ? pendingContributionAmount : null
@@ -153,6 +161,7 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
     if (phase === 'idle') {
       lastToastKeyRef.current = '';
       thankYouShownRef.current = false;
+      autoDownloadTriggeredRef.current = false;
       return;
     }
     const toastKey = `${phase}:${verificationAttempt}:${statusMessage ?? ''}`;
@@ -205,6 +214,17 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
       if (!thankYouShownRef.current) {
         thankYouShownRef.current = true;
         setConfirmedAmountInr(amountValidation.amountInr ?? DEFAULT_CONTRIBUTION_AMOUNT_INR);
+        if (!autoDownloadTriggeredRef.current) {
+          const pendingDownload = readPendingDownloadIntent();
+          if (pendingDownload) {
+            autoDownloadTriggeredRef.current = true;
+            clearPendingDownloadIntent();
+            setConfirmedDownloadTarget(pendingDownload);
+            triggerDirectDownload(pendingDownload);
+          } else {
+            setConfirmedDownloadTarget(null);
+          }
+        }
         setThankYouOpen(true);
       }
     } else if (phase === 'pending_capture' || phase === 'delayed') {
@@ -229,7 +249,7 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
             : undefined,
       });
     }
-  }, [amountValidation.amountInr, dismissToast, paymentMode, phase, showToast, statusMessage, verificationAttempt]);
+  }, [amountValidation.amountInr, dismissToast, paymentMode, phase, showToast, statusMessage, triggerDirectDownload, verificationAttempt]);
 
   const handleSelectPreset = (amount: number) => {
     setSelectedPreset(amount);
@@ -526,6 +546,8 @@ export const SupportSection: React.FC<SupportSectionProps> = ({
         isOpen={thankYouOpen}
         amountInr={confirmedAmountInr}
         paymentMode={paymentMode}
+        downloadTarget={confirmedDownloadTarget}
+        onDownloadAgain={triggerDirectDownload}
         onClose={() => setThankYouOpen(false)}
       />
 

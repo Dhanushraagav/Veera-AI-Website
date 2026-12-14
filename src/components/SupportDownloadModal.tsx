@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Download, Heart, X } from 'lucide-react'
 import { useDownloadModal } from '../context/downloadModalContextDef'
+import { savePendingDownloadIntent } from '../context/DownloadModalContext'
 import { resolveContributionCheckoutEnabled } from '../lib/supabase'
 
 export function SupportDownloadModal() {
@@ -22,6 +23,9 @@ export function SupportDownloadModal() {
   }, [isOpen, closeDownloadModal])
 
   const handleSupportClick = () => {
+    if (target) {
+      savePendingDownloadIntent(target)
+    }
     closeDownloadModal()
     onNavigateSupport()
   }
