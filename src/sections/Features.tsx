@@ -90,10 +90,10 @@ export const Features: React.FC = () => {
                   <span>REGION &amp; CLIPBOARD</span>
                 </div>
                 <h3 className="text-xl sm:text-2xl font-semibold text-[#FAFAFA]">
-                  Screenshot Problem Solver
+                  Quick Query Screenshot Capture
                 </h3>
                 <p className="text-xs sm:text-sm text-[#A3A3A3] leading-relaxed">
-                  Crop on-screen challenges, multiple-choice questions, or diagrams to scan constraints and generate verified code solutions.
+                  Capture active windows or paste on-screen challenges, multiple-choice questions, or diagrams directly into Quick Query for instant AI solutions.
                 </p>
               </div>
               <ScreenshotSolverDemo />

@@ -26,7 +26,7 @@ const STEP_META = [
     detailPoints: [
       'Capture Microphone, System Audio (WASAPI loopback), or both simultaneously.',
       'Detect question boundaries automatically as prompts unfold.',
-      'Crop visible windows or paste images into the Screenshot Solver at any moment.',
+      'Capture active windows or paste images into Quick Query at any moment.',
     ],
   },
   {
