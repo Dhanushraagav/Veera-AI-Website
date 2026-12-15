@@ -696,8 +696,8 @@ test('Migration Verification: removed subscription dependencies, preserved downl
   assert.ok(authSrc.includes('Show password') && authSrc.includes('Hide password'));
 
   const siteConfigSrc = fs.readFileSync(path.join(websiteRoot, 'src/config/site.ts'), 'utf8');
-  assert.ok(siteConfigSrc.includes("DOWNLOAD_URL: '/downloads/Veera-AI-3.2.2-x64-setup.exe'"));
-  assert.ok(siteConfigSrc.includes("VERSION: '3.2.2'"));
+  assert.ok(siteConfigSrc.includes("DOWNLOAD_URL: 'https://github.com/Dhanushraagav/Veera-AI-Downloads/raw/refs/heads/main/Veera-AI-3.2.3-x64-setup.exe'"));
+  assert.ok(siteConfigSrc.includes("VERSION: '3.2.3'"));
 });
 
 test('UI/UX Polish: Inter font, top-right toasts, redesigned Account Dashboard, full-width layout, and SupportDownloadModal', () => {

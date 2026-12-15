@@ -38,7 +38,7 @@ export const SITE_CONFIG = {
   SECONDARY_CTA: 'Explore product',
 
   // Public release metadata pointing directly to verified v3.2.3 manual setup package
-  DOWNLOAD_URL: '/downloads/Veera-AI-3.2.3-x64-setup.exe',
+  DOWNLOAD_URL: 'https://github.com/Dhanushraagav/Veera-AI-Downloads/raw/refs/heads/main/Veera-AI-3.2.3-x64-setup.exe',
   INSTALLER_FILENAME: 'Veera-AI-3.2.3-x64-setup.exe',
   INSTALLER_SIZE: '5.29 MB',
   VERSION: '3.2.3',
