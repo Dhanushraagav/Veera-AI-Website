@@ -37,11 +37,11 @@ export const SITE_CONFIG = {
   PRIMARY_CTA: 'Download for Windows',
   SECONDARY_CTA: 'Explore product',
 
-  // Public release metadata pointing directly to verified v3.2.5 manual setup package
-  DOWNLOAD_URL: 'https://github.com/Dhanushraagav/Veera-AI-Downloads/raw/refs/heads/main/Veera-AI-3.2.5-x64-setup.exe',
-  INSTALLER_FILENAME: 'Veera-AI-3.2.5-x64-setup.exe',
+  // Public release metadata pointing directly to verified v3.2.6 manual setup package
+  DOWNLOAD_URL: 'https://github.com/Dhanushraagav/Veera-AI-Downloads/raw/refs/heads/main/Veera-AI-3.2.6-x64-setup.exe',
+  INSTALLER_FILENAME: 'Veera-AI-3.2.6-x64-setup.exe',
   INSTALLER_SIZE: '5.29 MB',
-  VERSION: '3.2.5',
+  VERSION: '3.2.6',
   MANUAL_INSTALL_NOTE: 'Manual Setup Release • Zero-Focus Alt+T Type Mode & Hotkey Update • Upgrade from v3.0.1–v3.2.1',
   SUPPORTED_PLATFORM: 'Windows 10 / Windows 11',
   ARCHITECTURE: '64-bit (x64) Windows Desktop App',
@@ -53,7 +53,7 @@ export const SITE_CONFIG = {
       title: 'Quick Query Zero-Focus Type Mode (Alt+T)',
       summary:
         'Third dedicated Live Session tab with stealth-safe non-activating Paste, Screenshot, local document QA, and Alt+T keyboard interception without exiting browser fullscreen.',
-      tag: 'NEW IN v3.2.5',
+      tag: 'NEW IN v3.2.6',
     },
     {
       id: 'doc-qa',
